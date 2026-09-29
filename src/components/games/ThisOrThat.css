@@ -1,0 +1,63 @@
+/* ─── This or That Styling & Keyframe Animations ─── */
+
+@keyframes pulseGlow {
+  0%, 100% {
+    box-shadow: 0 0 15px rgba(207, 0, 90, 0.25), inset 0 0 10px rgba(207, 0, 90, 0.15);
+  }
+  50% {
+    box-shadow: 0 0 25px rgba(207, 0, 90, 0.5), inset 0 0 18px rgba(207, 0, 90, 0.25);
+  }
+}
+
+@keyframes matchPop {
+  0% {
+    transform: scale(0.9);
+    opacity: 0;
+  }
+  60% {
+    transform: scale(1.05);
+    opacity: 1;
+  }
+  100% {
+    transform: scale(1);
+    opacity: 1;
+  }
+}
+
+@keyframes cardReveal {
+  0% {
+    transform: translateY(10px);
+    opacity: 0.8;
+  }
+  100% {
+    transform: translateY(0);
+    opacity: 1;
+  }
+}
+
+@keyframes shimmer {
+  0% {
+    background-position: -200% 0;
+  }
+  100% {
+    background-position: 200% 0;
+  }
+}
+
+.tot-card-locked {
+  animation: pulseGlow 2.5s infinite ease-in-out;
+}
+
+.tot-reveal-pop {
+  animation: matchPop 0.45s cubic-bezier(0.175, 0.885, 0.32, 1.275) forwards;
+}
+
+.tot-card-reveal {
+  animation: cardReveal 0.35s ease-out forwards;
+}
+
+.tot-shimmer {
+  background: linear-gradient(90deg, rgba(255, 255, 255, 0.03) 25%, rgba(255, 255, 255, 0.12) 50%, rgba(255, 255, 255, 0.03) 75%);
+  background-size: 200% 100%;
+  animation: shimmer 3s infinite linear;
+}

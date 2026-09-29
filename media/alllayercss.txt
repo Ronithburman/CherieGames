@@ -1,0 +1,1896 @@
+
+
+css for desktop screen view
+
+
+/* MacBook Air - 1 */
+
+position: relative;
+width: 1280px;
+height: 832px;
+
+background: #FFFFFF;
+
+
+/* Rectangle 6 */
+
+position: absolute;
+width: 1280px;
+height: 832px;
+left: 0px;
+top: 0px;
+
+background: #0B0E10;
+
+
+/* 19 */
+
+position: absolute;
+visibility: hidden;
+width: 2392px;
+height: 1499px;
+left: -509px;
+top: -135px;
+
+
+
+/* 19 */
+
+position: absolute;
+left: 0%;
+right: 0%;
+top: 0%;
+bottom: 0%;
+
+background: url();
+
+
+/* cherielogowhite1.1 1 */
+
+position: absolute;
+visibility: hidden;
+width: 244px;
+height: 67px;
+left: 25px;
+top: 54px;
+
+
+
+/* Rectangle */
+
+position: absolute;
+left: 0.21%;
+right: 0.18%;
+top: 0.18%;
+bottom: 0.85%;
+
+background: url(_Image1.png);
+
+
+/* Group 7 */
+
+position: absolute;
+visibility: hidden;
+width: 187px;
+height: 39px;
+left: 1062px;
+top: 54px;
+
+
+
+/* Rectangle 7 */
+
+box-sizing: border-box;
+
+position: absolute;
+width: 187px;
+height: 39px;
+left: 1062px;
+top: 54px;
+
+border: 1px solid #676767;
+border-radius: 8px;
+
+
+/* How it works */
+
+position: absolute;
+width: 98px;
+height: 20px;
+left: 1107px;
+top: 64px;
+
+font-family: 'Space Grotesk';
+font-style: normal;
+font-weight: 400;
+font-size: 16px;
+line-height: 20px;
+
+color: #E6E6E6;
+
+
+
+/* Same Game. */
+
+position: absolute;
+left: 1.56%;
+right: 64.61%;
+top: 22.36%;
+bottom: 62.86%;
+
+font-family: 'Baloo';
+font-style: normal;
+font-weight: 400;
+font-size: 78px;
+line-height: 123px;
+/* identical to box height */
+
+color: #FFFFFF;
+
+
+
+/* Different Places. */
+
+position: absolute;
+left: 1.56%;
+right: 52.03%;
+top: 31.61%;
+bottom: 53.61%;
+
+font-family: 'Baloo';
+font-style: normal;
+font-weight: 400;
+font-size: 78px;
+line-height: 123px;
+/* identical to box height */
+
+color: #FC4F49;
+
+
+
+/* Fun little games just for the two of you. */
+
+position: absolute;
+width: 603px;
+left: calc(50% - 603px/2 - 381.5px);
+top: 44.71%;
+bottom: 51.56%;
+
+font-family: 'Space Grotesk';
+font-style: normal;
+font-weight: 400;
+font-size: 24px;
+line-height: 127.97%;
+/* identical to box height, or 31px */
+text-align: center;
+text-transform: capitalize;
+
+color: #C4C4C4;
+
+
+
+/* octopus-illustration 1 */
+
+position: absolute;
+width: 661px;
+height: 398px;
+left: calc(50% - 661px/2 + 298.5px);
+top: calc(50% - 398px/2 - 26px);
+
+
+
+/* Vector */
+
+position: absolute;
+left: 46.4%;
+right: 41.76%;
+top: 3.94%;
+bottom: 78.09%;
+
+background: #F6D56A;
+
+
+/* Vector */
+
+position: absolute;
+left: 1.78%;
+right: 45.23%;
+top: 13.92%;
+bottom: 6.22%;
+
+background: #FC4F49;
+
+
+/* Vector */
+
+position: absolute;
+left: 44.66%;
+right: 1.12%;
+top: 15.53%;
+bottom: 6.29%;
+
+background: #E395B7;
+
+
+/* Vector */
+
+position: absolute;
+left: 41.35%;
+right: 52.74%;
+top: 33.76%;
+bottom: 58.14%;
+
+background: #1D1D1D;
+
+
+/* Vector */
+
+position: absolute;
+left: 53.51%;
+right: 40.03%;
+top: 41.51%;
+bottom: 52.51%;
+
+background: #1D1D1D;
+
+
+/* Vector */
+
+position: absolute;
+left: 33.44%;
+right: 59.45%;
+top: 41.27%;
+bottom: 48.97%;
+
+background: #1D1D1D;
+
+
+/* Vector */
+
+position: absolute;
+left: 61.77%;
+right: 30.45%;
+top: 40.19%;
+bottom: 52.62%;
+
+background: #1D1D1D;
+
+
+/* Stickers V57 */
+
+position: absolute;
+visibility: hidden;
+left: 78.21%;
+right: 9.98%;
+top: 0%;
+bottom: 82.35%;
+
+
+
+/* Stickers V11 */
+
+position: absolute;
+left: 78.21%;
+right: 9.98%;
+top: 0%;
+bottom: 82.35%;
+
+
+
+/* Vector */
+
+box-sizing: border-box;
+
+position: absolute;
+left: 24.29%;
+right: 0%;
+top: 0%;
+bottom: 27.84%;
+
+background: #FC4F49;
+
+
+/* Vector */
+
+box-sizing: border-box;
+
+position: absolute;
+left: 0%;
+right: 43.22%;
+top: 37.9%;
+bottom: 0%;
+
+/* Background Colors Stickers/Cotton Candy */
+background: #FFADE3;
+border-radius: 7px;
+
+
+/* Line 1 */
+
+position: absolute;
+left: 3.26%;
+right: 92.32%;
+top: 43.97%;
+bottom: 55.1%;
+
+border: 8px solid #F6D56A;
+transform: rotate(22.84deg);
+
+
+/* Line 3 */
+
+position: absolute;
+left: 94.06%;
+right: 1.52%;
+top: 46.94%;
+bottom: 52.13%;
+
+border: 8px solid #FFFFFF;
+transform: rotate(163.33deg);
+
+
+/* Line 2 */
+
+position: absolute;
+left: 1.82%;
+right: 92.33%;
+top: 53.58%;
+bottom: 46.42%;
+
+border: 8px solid #F6D56A;
+transform: rotate(-8.53deg);
+
+
+/* Line 4 */
+
+position: absolute;
+left: 91.59%;
+right: 2.55%;
+top: 37.54%;
+bottom: 62.46%;
+
+border: 8px solid #FFFFFF;
+transform: rotate(131.97deg);
+
+
+/* Rectangle 3 */
+
+position: absolute;
+left: 1.56%;
+right: 69.77%;
+top: 52.16%;
+bottom: 41.11%;
+
+background: #EEEEEE;
+border-radius: 8px;
+
+
+/* Rectangle 4 */
+
+box-sizing: border-box;
+
+position: absolute;
+left: 1.56%;
+right: 69.77%;
+top: 61.06%;
+bottom: 32.21%;
+
+border: 1px solid #EEEEEE;
+border-radius: 8px;
+
+
+/* CREATE ROOM */
+
+position: absolute;
+left: 11.33%;
+right: 80.31%;
+top: 54.45%;
+bottom: 43.15%;
+
+font-family: 'Space Grotesk';
+font-style: normal;
+font-weight: 700;
+font-size: 16px;
+line-height: 20px;
+
+color: #FC4F49;
+
+
+
+/* ENTER ROOM */
+
+position: absolute;
+left: 11.72%;
+right: 80.62%;
+top: 63.34%;
+bottom: 34.25%;
+
+font-family: 'Space Grotesk';
+font-style: normal;
+font-weight: 700;
+font-size: 16px;
+line-height: 20px;
+
+color: #EEEEEE;
+
+
+
+/* FREE . NO LOGIN . 10+ GAMES */
+
+position: absolute;
+width: 205px;
+height: 18px;
+left: calc(50% - 205px/2 - 444.5px);
+top: 588px;
+
+font-family: 'Space Grotesk';
+font-style: normal;
+font-weight: 400;
+font-size: 14px;
+line-height: 18px;
+/* identical to box height */
+text-align: center;
+
+color: #CACACA;
+
+
+
+/* Group 6 */
+
+position: absolute;
+width: 269px;
+height: 74px;
+left: 83px;
+top: 699px;
+
+
+
+/* Real-time play */
+
+position: absolute;
+width: 140px;
+height: 26px;
+left: 165px;
+top: 699px;
+
+font-family: 'Space Grotesk';
+font-style: normal;
+font-weight: 700;
+font-size: 20px;
+line-height: 127.97%;
+/* identical to box height, or 26px */
+text-align: center;
+text-transform: capitalize;
+
+color: #FFFFFF;
+
+
+
+/* Play together, no matter the distance. */
+
+position: absolute;
+width: 188px;
+height: 40px;
+left: 164px;
+top: 730px;
+
+font-family: 'Space Grotesk';
+font-style: normal;
+font-weight: 300;
+font-size: 16px;
+line-height: 127.97%;
+/* or 20px */
+text-transform: capitalize;
+
+color: #FFFFFF;
+
+
+
+/* Rectangle 8 */
+
+box-sizing: border-box;
+
+position: absolute;
+width: 67px;
+height: 67px;
+left: 83px;
+top: 706px;
+
+background: #1A1C1E;
+border: 1px solid #343434;
+border-radius: 8px;
+
+
+/* flash--Streamline-Ultimate */
+
+position: absolute;
+width: 46px;
+height: 46px;
+left: 94px;
+top: 717px;
+
+
+
+/* Vector */
+
+box-sizing: border-box;
+
+position: absolute;
+left: 29.17%;
+right: 25%;
+top: 2.08%;
+bottom: 2.09%;
+
+background: #F6D56A;
+
+
+/* Vector */
+
+box-sizing: border-box;
+
+position: absolute;
+left: 29.17%;
+right: 25%;
+top: 2.08%;
+bottom: 47.92%;
+
+background: #F6D56A;
+
+
+/* Vector */
+
+position: absolute;
+left: 29.17%;
+right: 25%;
+top: 2.08%;
+bottom: 2.09%;
+
+background: #F6D56A;
+
+
+/* Group 5 */
+
+position: absolute;
+width: 241px;
+height: 67px;
+left: 513px;
+top: 703px;
+
+
+
+/* Private rooms */
+
+position: absolute;
+width: 137px;
+height: 26px;
+left: 597px;
+top: 706px;
+
+font-family: 'Space Grotesk';
+font-style: normal;
+font-weight: 700;
+font-size: 20px;
+line-height: 127.97%;
+/* identical to box height, or 26px */
+text-align: center;
+text-transform: capitalize;
+
+color: #FFFFFF;
+
+
+
+/* just the two of you. */
+
+position: absolute;
+width: 160px;
+height: 20px;
+left: 594px;
+top: 737px;
+
+font-family: 'Space Grotesk';
+font-style: normal;
+font-weight: 300;
+font-size: 16px;
+line-height: 127.97%;
+/* or 20px */
+text-transform: capitalize;
+
+color: #FFFFFF;
+
+
+
+/* Rectangle 9 */
+
+box-sizing: border-box;
+
+position: absolute;
+width: 67px;
+height: 67px;
+left: 513px;
+top: 703px;
+
+background: #1A1C1E;
+border: 1px solid #343434;
+border-radius: 8px;
+
+
+/* login-key-1--Streamline-Ultimate */
+
+position: absolute;
+width: 40px;
+height: 40px;
+left: 527px;
+top: 717px;
+
+
+
+/* Vector */
+
+box-sizing: border-box;
+
+position: absolute;
+left: 1.98%;
+right: 2.08%;
+top: 4.52%;
+bottom: 1.98%;
+
+background: #FC4F49;
+
+
+/* Vector */
+
+box-sizing: border-box;
+
+position: absolute;
+left: 2.14%;
+right: 6.25%;
+top: 4.53%;
+bottom: 8.8%;
+
+background: #FC4F49;
+
+
+/* Vector */
+
+position: absolute;
+left: 1.98%;
+right: 2.08%;
+top: 4.52%;
+bottom: 1.98%;
+
+background: #FC4F49;
+
+
+/* Group 4 */
+
+position: absolute;
+width: 242px;
+height: 67px;
+left: 915px;
+top: 703px;
+
+
+
+/* many games */
+
+position: absolute;
+width: 123px;
+height: 26px;
+left: 996px;
+top: 706px;
+
+font-family: 'Space Grotesk';
+font-style: normal;
+font-weight: 700;
+font-size: 20px;
+line-height: 127.97%;
+/* identical to box height, or 26px */
+text-align: center;
+text-transform: capitalize;
+
+color: #FFFFFF;
+
+
+
+/* new way to connect */
+
+position: absolute;
+width: 161px;
+height: 20px;
+left: 996px;
+top: 737px;
+
+font-family: 'Space Grotesk';
+font-style: normal;
+font-weight: 300;
+font-size: 16px;
+line-height: 127.97%;
+/* or 20px */
+text-transform: capitalize;
+
+color: #FFFFFF;
+
+
+
+/* Rectangle 10 */
+
+box-sizing: border-box;
+
+position: absolute;
+width: 67px;
+height: 67px;
+left: 915px;
+top: 703px;
+
+background: #1A1C1E;
+border: 1px solid #343434;
+border-radius: 8px;
+
+
+/* video-game-pacman--Streamline-Ultimate */
+
+position: absolute;
+left: 72.5%;
+right: 24.22%;
+top: 86.06%;
+bottom: 8.89%;
+
+
+
+/* Vector */
+
+position: absolute;
+left: 7.22%;
+right: 6.9%;
+top: 2.08%;
+bottom: 2.08%;
+
+background: #FC4F49;
+
+
+/* Vector */
+
+position: absolute;
+left: 6.92%;
+right: 6.9%;
+top: 2.08%;
+bottom: 40.72%;
+
+background: #FC4F49;
+
+
+/* Vector */
+
+position: absolute;
+left: 7.22%;
+right: 6.9%;
+top: 2.08%;
+bottom: 2.08%;
+
+background: #E395B7;
+
+
+/* Vector */
+
+position: absolute;
+left: 36.08%;
+right: 47.25%;
+top: 18.75%;
+bottom: 64.58%;
+
+background: #000000;
+border: 1px solid #000000;
+
+
+/* video-game-nintendo--Streamline-Ultimate */
+
+position: absolute;
+visibility: hidden;
+width: 42px;
+height: 42px;
+left: 926px;
+top: 709px;
+
+
+
+/* Vector */
+
+position: absolute;
+left: 14.58%;
+right: 14.58%;
+top: 2.08%;
+bottom: 2.08%;
+
+background: #FFFFFF;
+
+
+/* Vector */
+
+position: absolute;
+left: 14.58%;
+right: 14.58%;
+top: 64.58%;
+bottom: 2.08%;
+
+background: #FFFFFF;
+
+
+/* Vector */
+
+position: absolute;
+left: 14.58%;
+right: 14.58%;
+top: 2.08%;
+bottom: 2.08%;
+
+background: #FFFFFF;
+border: 1px solid #00303E;
+
+
+/* Vector */
+
+position: absolute;
+left: 27.08%;
+right: 27.08%;
+top: 14.58%;
+bottom: 52.08%;
+
+background: #FFFFFF;
+
+
+/* Vector */
+
+position: absolute;
+left: 27.08%;
+right: 35.42%;
+top: 14.58%;
+bottom: 52.08%;
+
+background: #FFFFFF;
+
+
+/* Vector */
+
+position: absolute;
+left: 27.08%;
+right: 27.08%;
+top: 14.58%;
+bottom: 52.08%;
+
+background: #FFFFFF;
+border: 1px solid #00303E;
+
+
+/* Vector */
+
+position: absolute;
+left: 22.92%;
+right: 60.42%;
+top: 68.75%;
+bottom: 31.25%;
+
+background: #FFFFFF;
+border: 1px solid #00303E;
+
+
+/* Vector */
+
+position: absolute;
+left: 31.25%;
+right: 68.75%;
+top: 60.42%;
+bottom: 22.92%;
+
+background: #FFFFFF;
+border: 1px solid #00303E;
+
+
+/* Vector */
+
+position: absolute;
+left: 52.08%;
+right: 43.75%;
+top: 85.42%;
+bottom: 12.5%;
+
+background: #FFFFFF;
+border: 1px solid #00303E;
+
+
+/* Vector */
+
+position: absolute;
+left: 39.58%;
+right: 56.25%;
+top: 85.42%;
+bottom: 12.5%;
+
+background: #FFFFFF;
+border: 1px solid #00303E;
+
+
+/* Vector */
+
+position: absolute;
+left: 75%;
+right: 23.96%;
+top: 61.46%;
+bottom: 37.5%;
+
+background: #FFFFFF;
+border: 1px solid #00303E;
+
+
+/* Vector */
+
+position: absolute;
+left: 73.96%;
+right: 25%;
+top: 61.46%;
+bottom: 37.5%;
+
+background: #FFFFFF;
+border: 1px solid #00303E;
+
+
+/* Vector */
+
+position: absolute;
+left: 73.96%;
+right: 25%;
+top: 62.5%;
+bottom: 36.46%;
+
+background: #FFFFFF;
+border: 1px solid #00303E;
+
+
+/* Vector */
+
+position: absolute;
+left: 75%;
+right: 23.96%;
+top: 62.5%;
+bottom: 36.46%;
+
+background: #FFFFFF;
+border: 1px solid #00303E;
+
+
+/* Vector */
+
+position: absolute;
+left: 62.5%;
+right: 36.46%;
+top: 67.71%;
+bottom: 31.25%;
+
+background: #FFFFFF;
+border: 1px solid #00303E;
+
+
+/* Vector */
+
+position: absolute;
+left: 61.46%;
+right: 37.5%;
+top: 67.71%;
+bottom: 31.25%;
+
+background: #FFFFFF;
+border: 1px solid #00303E;
+
+
+/* Vector */
+
+position: absolute;
+left: 61.46%;
+right: 37.5%;
+top: 68.75%;
+bottom: 30.21%;
+
+background: #FFFFFF;
+border: 1px solid #00303E;
+
+
+/* Vector */
+
+position: absolute;
+left: 62.5%;
+right: 36.46%;
+top: 68.75%;
+bottom: 30.21%;
+
+background: #FFFFFF;
+border: 1px solid #00303E;
+
+
+/* Line 5 */
+
+position: absolute;
+width: 94px;
+height: 0px;
+left: 433px;
+top: 689px;
+
+border: 1px solid #474747;
+transform: rotate(90deg);
+
+
+/* Line 6 */
+
+position: absolute;
+width: 94px;
+height: 0px;
+left: 835px;
+top: 689px;
+
+border: 1px solid #474747;
+transform: rotate(90deg);
+
+
+/* SCERIELOGO1.2 1 */
+
+position: absolute;
+width: 241px;
+height: 65px;
+left: 20px;
+top: 49px;
+
+
+
+/* Rectangle */
+
+position: absolute;
+left: 0.35%;
+right: 0.35%;
+top: 0.22%;
+bottom: 1.33%;
+
+background: url(_Image1.png);
+
+
+/* Rectangle 11 */
+
+box-sizing: border-box;
+
+position: absolute;
+width: 129px;
+height: 33px;
+left: 1034px;
+top: 49px;
+
+background: rgba(34, 34, 34, 0.54);
+border: 1px solid #575757;
+border-radius: 6px;
+
+
+/* Rectangle 12 */
+
+box-sizing: border-box;
+
+position: absolute;
+width: 86px;
+height: 33px;
+left: 1176px;
+top: 49px;
+
+background: rgba(34, 34, 34, 0.54);
+border: 1px solid #575757;
+border-radius: 6px;
+
+
+/* About */
+
+position: absolute;
+width: 48px;
+height: 20px;
+left: 1195px;
+top: 56px;
+
+font-family: 'Space Grotesk';
+font-style: normal;
+font-weight: 400;
+font-size: 16px;
+line-height: 20px;
+
+color: #FFFFFF;
+
+
+
+/* How it works */
+
+position: absolute;
+width: 98px;
+height: 20px;
+left: 1050px;
+top: 56px;
+
+font-family: 'Space Grotesk';
+font-style: normal;
+font-weight: 400;
+font-size: 16px;
+line-height: 20px;
+
+color: #FFFFFF;
+
+
+
+
+
+
+
+
+
+
+
+
+css for mobile screen view.
+
+/* iPhone 17 - 2 */
+
+position: relative;
+width: 402px;
+height: 874px;
+
+background: #FFFFFF;
+
+
+/* 19 */
+
+position: absolute;
+visibility: hidden;
+width: 2835px;
+height: 1971px;
+left: -1163px;
+top: -410px;
+
+
+
+/* 19 */
+
+position: absolute;
+left: 0%;
+right: 0%;
+top: 0%;
+bottom: 0%;
+
+background: url();
+
+
+/* Rectangle 5 */
+
+position: absolute;
+left: 0%;
+right: 0%;
+top: 0%;
+bottom: 0%;
+
+background: #0B0E10;
+
+
+/* bigggggggggg 1 */
+
+position: absolute;
+visibility: hidden;
+width: 347px;
+height: 104px;
+left: calc(50% - 347px/2 + 5.5px);
+top: 87px;
+
+background: url(bigggggggggg);
+
+
+/* Group 3 */
+
+position: absolute;
+width: 183px;
+height: 67px;
+left: 105px;
+top: 195px;
+
+
+
+/* Same Game. */
+
+position: absolute;
+width: 134px;
+height: 38px;
+left: 129px;
+top: 195px;
+
+font-family: 'Baloo';
+font-style: normal;
+font-weight: 400;
+font-size: 24px;
+line-height: 38px;
+/* identical to box height */
+
+color: #FFFFFF;
+
+
+
+/* Different Places. */
+
+position: absolute;
+width: 183px;
+height: 38px;
+left: 105px;
+top: 224px;
+
+font-family: 'Baloo';
+font-style: normal;
+font-weight: 400;
+font-size: 24px;
+line-height: 38px;
+/* identical to box height */
+
+color: #FC4F49;
+
+
+
+/* Fun little games just for the two of you. */
+
+position: absolute;
+width: 198px;
+height: 40px;
+left: calc(50% - 198px/2 - 4px);
+top: 264px;
+
+font-family: 'Space Grotesk';
+font-style: normal;
+font-weight: 400;
+font-size: 16px;
+line-height: 127.97%;
+/* or 20px */
+text-align: center;
+text-transform: capitalize;
+
+color: #EEEEEE;
+
+
+
+/* Group 5 */
+
+position: absolute;
+width: 324px;
+height: 122px;
+left: calc(50% - 324px/2 - 4px);
+top: 629px;
+
+
+
+/* Rectangle 3 */
+
+position: absolute;
+width: 324px;
+height: 56px;
+left: 35px;
+top: 629px;
+
+background: #EEEEEE;
+border-radius: 8px;
+
+
+/* Rectangle 4 */
+
+box-sizing: border-box;
+
+position: absolute;
+width: 324px;
+height: 56px;
+left: 35px;
+top: 695px;
+
+border: 1px solid #EEEEEE;
+border-radius: 8px;
+
+
+/* CREATE ROOM */
+
+position: absolute;
+width: 107px;
+height: 20px;
+left: 138px;
+top: 648px;
+
+font-family: 'Space Grotesk';
+font-style: normal;
+font-weight: 700;
+font-size: 16px;
+line-height: 20px;
+
+color: #FC4F49;
+
+
+
+/* ENTER ROOM */
+
+position: absolute;
+width: 98px;
+height: 20px;
+left: 144px;
+top: 714px;
+
+font-family: 'Space Grotesk';
+font-style: normal;
+font-weight: 700;
+font-size: 16px;
+line-height: 20px;
+
+color: #EEEEEE;
+
+
+
+/* Ellipse 1 */
+
+position: absolute;
+visibility: hidden;
+width: 36.78px;
+height: 36.78px;
+left: 303px;
+top: 498px;
+
+background: #252525;
+transform: rotate(12.34deg);
+
+
+/* Ellipse 2 */
+
+position: absolute;
+visibility: hidden;
+width: 30.09px;
+height: 30.09px;
+left: 319px;
+top: 488px;
+
+background: #252525;
+transform: rotate(10.66deg);
+
+
+/* Group 2 */
+
+position: absolute;
+visibility: hidden;
+width: 610.73px;
+height: 326.04px;
+left: -104px;
+top: 328px;
+
+
+
+/* Vector 7 */
+
+position: absolute;
+width: 290px;
+height: 235px;
+left: 170px;
+top: 358px;
+
+background: #F28CB8;
+transform: rotate(13.46deg);
+
+
+/* Vector 3 */
+
+position: absolute;
+left: -25.87%;
+right: 59.3%;
+top: 37.53%;
+bottom: 30.27%;
+
+background: #FC4F49;
+transform: matrix(-0.99, -0.13, -0.13, 0.99, 0, 0);
+
+
+/* Ellipse 1 */
+
+position: absolute;
+width: 31.73px;
+height: 31.73px;
+left: 86px;
+top: 411.08px;
+
+background: #252525;
+transform: matrix(-1, 0.07, 0.07, 1, 0, 0);
+
+
+/* Ellipse 3 */
+
+position: absolute;
+width: 31.73px;
+height: 31.73px;
+left: 260.11px;
+top: 448.33px;
+
+background: #252525;
+transform: rotate(4.26deg);
+
+
+/* Ellipse 2 */
+
+position: absolute;
+width: 26.29px;
+height: 26.29px;
+left: 126.1px;
+top: 403px;
+
+background: #252525;
+transform: matrix(-0.99, 0.11, 0.11, 0.99, 0, 0);
+
+
+/* Ellipse 4 */
+
+position: absolute;
+width: 26.29px;
+height: 26.29px;
+left: 225px;
+top: 440px;
+
+background: #252525;
+transform: rotate(6.44deg);
+
+
+/* Group 4 */
+
+position: absolute;
+width: 489px;
+height: 293.29px;
+left: calc(50% - 489px/2 + 0.5px);
+top: 329px;
+
+
+
+/* Heart
+
+Keywords: like, love, emotion
+*/
+
+position: absolute;
+width: 67px;
+height: 67px;
+left: calc(50% - 67px/2 + 4.5px);
+top: 329px;
+
+transform: rotate(10.55deg);
+
+
+/* Icon */
+
+position: absolute;
+left: 8.46%;
+right: 4.45%;
+top: 13.46%;
+bottom: 10.57%;
+
+background: #F6D56A;
+transform: rotate(10.55deg);
+
+
+/* monsters & aliens & soo */
+
+position: absolute;
+width: 264.23px;
+height: 225.54px;
+left: -43px;
+top: 343px;
+
+transform: rotate(13.03deg);
+
+
+/* Union */
+
+position: absolute;
+left: 0%;
+right: 0%;
+top: 0%;
+bottom: 0%;
+
+background: #FC4F49;
+border-radius: 90.5405px;
+transform: rotate(13.03deg);
+
+
+/* Ellipse 56 */
+
+position: absolute;
+left: 10.68%;
+right: 10.49%;
+top: 2.68%;
+bottom: 1.37%;
+
+background: #D9D9D9;
+transform: rotate(13.03deg);
+
+
+/* Ellipse 59 */
+
+position: absolute;
+left: 30.23%;
+right: 32.67%;
+top: 68.76%;
+bottom: -6.59%;
+
+background: #D9D9D9;
+transform: rotate(13.03deg);
+
+
+/* Ellipse 57 */
+
+position: absolute;
+left: -0.05%;
+right: 71.11%;
+top: 61.89%;
+bottom: 8.34%;
+
+background: #D9D9D9;
+transform: matrix(0.95, -0.3, 0.31, 0.95, 0, 0);
+
+
+/* Ellipse 60 */
+
+position: absolute;
+left: 14.95%;
+right: 73.46%;
+top: 44.77%;
+bottom: 25.5%;
+
+background: #D9D9D9;
+transform: rotate(13.03deg);
+
+
+/* Ellipse 61 */
+
+position: absolute;
+left: 80.61%;
+right: 7.8%;
+top: 62.57%;
+bottom: 7.7%;
+
+background: #D9D9D9;
+transform: rotate(13.03deg);
+
+
+/* Ellipse 58 */
+
+position: absolute;
+left: 68.39%;
+right: 2.67%;
+top: 77.74%;
+bottom: -7.51%;
+
+background: #D9D9D9;
+transform: matrix(-0.72, -0.69, -0.69, 0.72, 0, 0);
+
+
+/* Group 61 */
+
+position: absolute;
+visibility: hidden;
+left: 63.84%;
+right: 17.62%;
+top: 35.76%;
+bottom: 35.86%;
+
+transform: rotate(13.03deg);
+
+
+/* Ellipse 62 */
+
+position: absolute;
+left: 63.84%;
+right: 17.62%;
+top: 35.76%;
+bottom: 35.86%;
+
+background: #FFFFFF;
+transform: rotate(13.03deg);
+
+
+/* Ellipse 63 */
+
+position: absolute;
+left: 69.91%;
+right: 21.97%;
+top: 44.89%;
+bottom: 42.95%;
+
+background: #000000;
+transform: rotate(13.03deg);
+
+
+/* Group 62 */
+
+position: absolute;
+visibility: hidden;
+left: 34.47%;
+right: 46.98%;
+top: 27.8%;
+bottom: 43.82%;
+
+transform: matrix(-0.97, -0.23, -0.23, 0.97, 0, 0);
+
+
+/* Ellipse 62 */
+
+position: absolute;
+left: 34.47%;
+right: 46.98%;
+top: 27.8%;
+bottom: 43.82%;
+
+background: #FFFFFF;
+transform: matrix(-0.97, -0.23, -0.23, 0.97, 0, 0);
+
+
+/* Ellipse 63 */
+
+position: absolute;
+left: 41.68%;
+right: 50.21%;
+top: 37.23%;
+bottom: 50.61%;
+
+background: #000000;
+transform: matrix(-0.97, -0.23, -0.23, 0.97, 0, 0);
+
+
+/* monsters & aliens & soo */
+
+position: absolute;
+width: 266.97px;
+height: 228.83px;
+left: 150.76px;
+top: 357.53px;
+
+transform: rotate(-7.71deg);
+
+
+/* Union */
+
+box-sizing: border-box;
+
+position: absolute;
+left: 0%;
+right: 0%;
+top: 0%;
+bottom: 0%;
+
+background: #E395B7;
+border-radius: 90.5405px;
+transform: rotate(-7.71deg);
+
+
+/* Ellipse 56 */
+
+position: absolute;
+left: 10.07%;
+right: 11.1%;
+top: 1.72%;
+bottom: 2.33%;
+
+background: #D9D9D9;
+transform: rotate(-7.71deg);
+
+
+/* Ellipse 59 */
+
+position: absolute;
+left: 37.89%;
+right: 25.01%;
+top: 66.59%;
+bottom: -4.43%;
+
+background: #D9D9D9;
+transform: rotate(-7.71deg);
+
+
+/* Ellipse 57 */
+
+position: absolute;
+left: 3.79%;
+right: 67.23%;
+top: 70.1%;
+bottom: 0.16%;
+
+background: #D9D9D9;
+transform: matrix(0.78, -0.62, 0.62, 0.78, 0, 0);
+
+
+/* Ellipse 60 */
+
+position: absolute;
+left: 14.88%;
+right: 73.52%;
+top: 55.12%;
+bottom: 15.15%;
+
+background: #D9D9D9;
+transform: rotate(-7.71deg);
+
+
+/* Ellipse 61 */
+
+position: absolute;
+left: 81.67%;
+right: 6.74%;
+top: 44.57%;
+bottom: 25.7%;
+
+background: #D9D9D9;
+transform: rotate(-7.71deg);
+
+
+/* Ellipse 58 */
+
+position: absolute;
+left: 75.98%;
+right: -4.95%;
+top: 60.71%;
+bottom: 9.55%;
+
+background: #D9D9D9;
+transform: matrix(-0.92, -0.39, -0.39, 0.92, 0, 0);
+
+
+/* Group 61 */
+
+position: absolute;
+visibility: hidden;
+left: 57.63%;
+right: 23.82%;
+top: 25.46%;
+bottom: 46.16%;
+
+transform: rotate(-7.71deg);
+
+
+/* Ellipse 62 */
+
+position: absolute;
+left: 57.63%;
+right: 23.82%;
+top: 25.46%;
+bottom: 46.16%;
+
+background: #FFFFFF;
+transform: rotate(-7.71deg);
+
+
+/* Ellipse 63 */
+
+position: absolute;
+left: 63.16%;
+right: 28.73%;
+top: 34.4%;
+bottom: 53.43%;
+
+background: #000000;
+transform: rotate(-7.71deg);
+
+
+/* Group 62 */
+
+position: absolute;
+visibility: hidden;
+left: 27.76%;
+right: 53.69%;
+top: 30.18%;
+bottom: 41.44%;
+
+transform: matrix(-0.99, 0.13, 0.13, 0.99, 0, 0);
+
+
+/* Ellipse 62 */
+
+position: absolute;
+left: 27.76%;
+right: 53.69%;
+top: 30.18%;
+bottom: 41.44%;
+
+background: #FFFFFF;
+transform: matrix(-0.99, 0.13, 0.13, 0.99, 0, 0);
+
+
+/* Ellipse 63 */
+
+position: absolute;
+left: 34.44%;
+right: 57.45%;
+top: 38.94%;
+bottom: 48.9%;
+
+background: #000000;
+transform: matrix(-0.99, 0.13, 0.13, 0.99, 0, 0);
+
+
+/* Ellipse 5 */
+
+position: absolute;
+width: 31.21px;
+height: 31.21px;
+left: 151px;
+top: 414.99px;
+
+background: #1D1D1D;
+transform: rotate(148.21deg);
+
+
+/* Ellipse 7 */
+
+position: absolute;
+width: 31.67px;
+height: 31.67px;
+left: 216.94px;
+top: 435.31px;
+
+background: #1D1D1D;
+transform: matrix(0.99, -0.11, -0.11, -0.99, 0, 0);
+
+
+/* Ellipse 6 */
+
+position: absolute;
+width: 37.59px;
+height: 37.59px;
+left: 110.62px;
+top: 434.35px;
+
+background: #1D1D1D;
+transform: rotate(148.21deg);
+
+
+/* Ellipse 8 */
+
+position: absolute;
+width: 38.14px;
+height: 38.14px;
+left: 256.97px;
+top: 428.2px;
+
+background: #1D1D1D;
+transform: matrix(0.99, -0.11, -0.11, -0.99, 0, 0);
+
+
+/* FREE . NO LOGIN . 10+ GAMES */
+
+position: absolute;
+width: 205px;
+height: 18px;
+left: calc(50% - 205px/2 - 4.5px);
+top: 763px;
+
+font-family: 'Space Grotesk';
+font-style: normal;
+font-weight: 400;
+font-size: 14px;
+line-height: 18px;
+/* identical to box height */
+text-align: center;
+
+color: #E5E5E5;
+
+
+
+/* SCERIELOGO1.2 1 */
+
+position: absolute;
+width: 315px;
+height: 85px;
+left: 40px;
+top: 92px;
+
+
+
+/* Rectangle */
+
+position: absolute;
+left: 0.12%;
+right: 0.12%;
+top: 0.16%;
+bottom: 0.06%;
+
+background: url(_Image1.png);
+
+

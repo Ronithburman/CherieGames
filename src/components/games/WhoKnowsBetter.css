@@ -1,0 +1,61 @@
+/* ─── Who Knows Who Better Styling & Keyframe Animations ─── */
+
+@keyframes pulseGlowPink {
+  0%, 100% {
+    box-shadow: 0 0 14px rgba(207, 0, 90, 0.25), inset 0 0 8px rgba(207, 0, 90, 0.15);
+  }
+  50% {
+    box-shadow: 0 0 24px rgba(207, 0, 90, 0.5), inset 0 0 16px rgba(207, 0, 90, 0.25);
+  }
+}
+
+@keyframes pulseGlowBlue {
+  0%, 100% {
+    box-shadow: 0 0 14px rgba(162, 171, 115, 0.25), inset 0 0 8px rgba(162, 171, 115, 0.15);
+  }
+  50% {
+    box-shadow: 0 0 24px rgba(162, 171, 115, 0.5), inset 0 0 16px rgba(162, 171, 115, 0.25);
+  }
+}
+
+@keyframes wkwPop {
+  0% {
+    transform: scale(0.92);
+    opacity: 0;
+  }
+  65% {
+    transform: scale(1.04);
+    opacity: 1;
+  }
+  100% {
+    transform: scale(1);
+    opacity: 1;
+  }
+}
+
+@keyframes cardSlideIn {
+  0% {
+    transform: translateY(8px);
+    opacity: 0;
+  }
+  100% {
+    transform: translateY(0);
+    opacity: 1;
+  }
+}
+
+.wkw-card-locked-pink {
+  animation: pulseGlowPink 2.4s infinite ease-in-out;
+}
+
+.wkw-card-locked-blue {
+  animation: pulseGlowBlue 2.4s infinite ease-in-out;
+}
+
+.wkw-reveal-pop {
+  animation: wkwPop 0.45s cubic-bezier(0.175, 0.885, 0.32, 1.275) forwards;
+}
+
+.wkw-card-appear {
+  animation: cardSlideIn 0.3s ease-out forwards;
+}

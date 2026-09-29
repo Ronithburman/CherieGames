@@ -1,0 +1,132 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+  <title>cherie games — you're offline</title>
+
+  <!-- Match the app's font stack -->
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Bubblegum+Sans&family=Roboto+Mono:wght@400;500&display=swap" rel="stylesheet">
+
+  <style>
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+    :root {
+      --cream: #EFE7DB;
+      --blackbar: #191919;
+      --pink: #CF005A;
+      --red: #B20900;
+      --text: #2B2B2B;
+    }
+
+    html, body {
+      height: 100%;
+      background: var(--cream);
+      color: var(--text);
+      font-family: 'Roboto Mono', monospace;
+      -webkit-font-smoothing: antialiased;
+    }
+
+    body {
+      display: flex;
+      flex-direction: column;
+      min-height: 100dvh;
+    }
+
+    /* Top / bottom bars — mirror the app's layout */
+    .bar {
+      flex-shrink: 0;
+      height: 54px;
+      background: var(--blackbar);
+    }
+
+    /* Center content */
+    main {
+      flex: 1;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      padding: 2rem 1.5rem;
+      text-align: center;
+      gap: 0;
+    }
+
+    .title {
+      font-family: 'Bubblegum Sans', cursive;
+      font-size: clamp(48px, 14vw, 66px);
+      line-height: 0.72;
+      color: var(--red);
+      margin-bottom: clamp(20px, 5vh, 36px);
+      user-select: none;
+    }
+
+    .icon {
+      font-size: 2.5rem;
+      margin-bottom: 1rem;
+      opacity: 0.7;
+    }
+
+    h2 {
+      font-family: 'Roboto Mono', monospace;
+      font-size: clamp(1rem, 4vw, 1.25rem);
+      font-weight: 500;
+      color: var(--blackbar);
+      margin-bottom: 0.6rem;
+      letter-spacing: -0.01em;
+    }
+
+    p {
+      font-size: clamp(0.8rem, 3.2vw, 0.9rem);
+      color: var(--text);
+      max-width: 280px;
+      line-height: 1.55;
+      margin-bottom: clamp(24px, 6vh, 40px);
+    }
+
+    button {
+      appearance: none;
+      background: var(--pink);
+      color: #fff;
+      font-family: 'Roboto Mono', monospace;
+      font-size: 0.875rem;
+      font-weight: 500;
+      text-transform: uppercase;
+      letter-spacing: 0.04em;
+      border: none;
+      padding: 0 1.5rem;
+      height: 45px;
+      cursor: pointer;
+      box-shadow: 5px 5px 0px rgba(0,0,0,0.8);
+      transition: transform 80ms ease, box-shadow 80ms ease;
+      -webkit-tap-highlight-color: transparent;
+    }
+
+    button:active {
+      transform: translate(2px, 2px);
+      box-shadow: 3px 3px 0px rgba(0,0,0,0.8);
+    }
+  </style>
+</head>
+<body>
+  <div class="bar" aria-hidden="true"></div>
+
+  <main>
+    <div class="title" aria-hidden="true">
+      <span style="display:block">cherie</span>
+      <span style="display:block">games</span>
+    </div>
+
+    <div class="icon" aria-hidden="true">📡</div>
+
+    <h2>you're offline</h2>
+    <p>cherie games needs a connection to play — come back when you're connected ♡</p>
+
+    <button onclick="location.reload()">Try again</button>
+  </main>
+
+  <div class="bar" aria-hidden="true"></div>
+</body>
+</html>

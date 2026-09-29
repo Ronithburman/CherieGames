@@ -1,0 +1,240 @@
+/* ─── Checkers — Board, Pieces, Selection & Animations ───────────────────── */
+
+:root {
+  --ck-board-light: var(--color-brand-blue);
+  --ck-board-dark: var(--color-dark-base);
+  --ck-gold: var(--color-dark-accent);
+  --ck-gold-soft: rgba(214, 242, 76, 0.18);
+  --ck-moss: var(--color-brand-pink);
+  --ck-panel: var(--color-dark-panel);
+  --ck-border: rgba(255, 255, 255, 0.1);
+  --ck-text-muted: rgba(255, 255, 255, 0.6);
+}
+
+/* ─── Board Container ──────────────────────────────────────────────────── */
+
+.ck-board-wrapper {
+  width: 100%;
+  max-width: 400px;
+  margin: 0 auto;
+}
+
+.ck-board {
+  display: grid;
+  grid-template-columns: repeat(8, 1fr);
+  grid-template-rows: repeat(8, 1fr);
+  width: 100%;
+  aspect-ratio: 1 / 1;
+  border-radius: 0.5rem;
+  overflow: hidden;
+  border: 4px solid var(--ck-border);
+  box-shadow: 0 20px 40px -20px rgba(0, 0, 0, 0.6);
+  background: var(--ck-panel);
+}
+
+/* ─── Squares ──────────────────────────────────────────────────────────── */
+
+.ck-square {
+  position: relative;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  user-select: none;
+  transition: background-color 0.12s ease;
+}
+
+.ck-square.light {
+  background: var(--ck-board-light);
+}
+
+.ck-square.dark {
+  background: var(--ck-board-dark);
+  cursor: pointer;
+}
+
+.ck-square.dark:hover {
+  background: rgba(20, 18, 16, 0.85);
+}
+
+/* Selected square highlight */
+.ck-square.selected::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background: var(--ck-gold-soft);
+  box-shadow: inset 0 0 0 2px var(--ck-gold);
+  z-index: 1;
+  pointer-events: none;
+}
+
+/* Last-move highlight */
+.ck-square.last-move::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background: rgba(214, 242, 76, 0.14);
+  z-index: 1;
+  pointer-events: none;
+}
+
+/* ─── Coordinate Labels ───────────────────────────────────────────────── */
+
+.ck-coord {
+  position: absolute;
+  font-size: 8px;
+  font-weight: 600;
+  font-family: var(--font-mono);
+  opacity: 0.5;
+  pointer-events: none;
+  z-index: 2;
+}
+
+.ck-coord.file {
+  bottom: 1px;
+  right: 3px;
+}
+
+.ck-coord.rank {
+  top: 1px;
+  left: 3px;
+}
+
+.ck-square.light .ck-coord {
+  color: var(--ck-board-dark);
+}
+
+.ck-square.dark .ck-coord {
+  color: var(--ck-board-light);
+}
+
+/* ─── Legal-Move Dots ──────────────────────────────────────────────────── */
+
+.ck-dot {
+  position: absolute;
+  width: 26%;
+  height: 26%;
+  border-radius: 50%;
+  background: var(--ck-moss);
+  opacity: 0.8;
+  pointer-events: none;
+  z-index: 3;
+}
+
+.ck-dot.capture {
+  width: 80%;
+  height: 80%;
+  background: transparent;
+  box-shadow: inset 0 0 0 3px var(--ck-moss);
+  border-radius: 50%;
+}
+
+/* ─── Pieces ───────────────────────────────────────────────────────────── */
+
+.ck-piece {
+  position: relative;
+  width: 72%;
+  height: 72%;
+  border-radius: 50%;
+  z-index: 4;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  transition: transform 0.12s ease, box-shadow 0.12s ease;
+  pointer-events: none;
+}
+
+.ck-piece.p1 {
+  background: radial-gradient(circle at 35% 35%, #e8167a, #CF005A 60%, #a00048);
+  box-shadow:
+    0 3px 6px rgba(0, 0, 0, 0.45),
+    inset 0 1px 2px rgba(255, 255, 255, 0.25);
+}
+
+.ck-piece.p2 {
+  background: radial-gradient(circle at 35% 35%, #c4cca0, #38BDF8 60%, #7d8558);
+  box-shadow:
+    0 3px 6px rgba(0, 0, 0, 0.45),
+    inset 0 1px 2px rgba(255, 255, 255, 0.25);
+}
+
+/* Hover lift on clickable squares */
+.ck-square.dark:hover .ck-piece {
+  transform: translateY(-2px) scale(1.05);
+}
+
+.ck-square.selected .ck-piece {
+  transform: translateY(-3px) scale(1.08);
+  box-shadow:
+    0 6px 16px rgba(0, 0, 0, 0.5),
+    inset 0 1px 2px rgba(255, 255, 255, 0.25);
+}
+
+/* ─── King Crown ───────────────────────────────────────────────────────── */
+
+.ck-crown {
+  position: absolute;
+  font-size: 85%;
+  line-height: 1;
+  filter: drop-shadow(0 1px 1px rgba(255, 255, 255, 0.15));
+  z-index: 5;
+}
+
+.ck-piece.p1 .ck-crown {
+  color: #111;
+}
+
+.ck-piece.p2 .ck-crown {
+  color: #111;
+}
+
+/* ─── Mandatory capture pulse ──────────────────────────────────────────── */
+
+.ck-must-capture {
+  animation: ck-pulse 1.2s ease-in-out infinite;
+}
+
+@keyframes ck-pulse {
+  0%, 100% { box-shadow: 0 0 0 0 rgba(207, 0, 90, 0); }
+  50% { box-shadow: 0 0 0 6px rgba(207, 0, 90, 0.35); }
+}
+
+.ck-piece.p2.ck-must-capture {
+  animation: ck-pulse-blue 1.2s ease-in-out infinite;
+}
+
+@keyframes ck-pulse-blue {
+  0%, 100% { box-shadow: 0 0 0 0 rgba(162, 171, 115, 0); }
+  50% { box-shadow: 0 0 0 6px rgba(162, 171, 115, 0.35); }
+}
+
+/* ─── Piece drop animation ─────────────────────────────────────────────── */
+
+.ck-piece-enter {
+  animation: ck-drop 0.18s ease-out;
+}
+
+@keyframes ck-drop {
+  0% { transform: scale(0.7); opacity: 0.5; }
+  100% { transform: scale(1); opacity: 1; }
+}
+
+/* ─── Responsive ───────────────────────────────────────────────────────── */
+
+@media (max-width: 440px) {
+  .ck-board-wrapper {
+    max-width: 95vw;
+  }
+
+  .ck-coord {
+    font-size: 7px;
+  }
+
+  .ck-piece {
+    width: 68%;
+    height: 68%;
+  }
+
+  .ck-crown {
+    font-size: 75%;
+  }
+}
