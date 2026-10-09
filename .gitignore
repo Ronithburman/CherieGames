@@ -7,3 +7,7 @@ dev-dist/
 .env.development
 .env.production
 .DS_Store
+scratch/
+fix_*
+.claude/
+.agents/
