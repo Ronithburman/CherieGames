@@ -1,6 +1,7 @@
 import React, { useState, useEffect, useRef, useCallback } from 'react';
-import Confetti from 'react-confetti';
+import LeaveButton from '../ui/LeaveButton';
 import { Eye, EyeOff } from 'lucide-react';
+import GameOverlay from '../ui/GameOverlay';
 import { audioSynth } from '../../utils/audio';
 import {
   GRID_SIZE,
@@ -50,21 +51,9 @@ export default function SlidingPuzzle({
 }) {
   const isRace = mode === 'race';
 
-  // Window dimensions for Confetti
-  const [windowDim, setWindowDim] = useState({
-    width: typeof window !== 'undefined' ? window.innerWidth : 0,
-    height: typeof window !== 'undefined' ? window.innerHeight : 0,
-  });
-
-  useEffect(() => {
-    if (typeof window === 'undefined') return;
-    const handleResize = () => setWindowDim({ width: window.innerWidth, height: window.innerHeight });
-    window.addEventListener('resize', handleResize);
-    return () => window.removeEventListener('resize', handleResize);
-  }, []);
-
   // UI state
   const [showNumbers, setShowNumbers] = useState(true);
+  const [showInfo, setShowInfo] = useState(false);
 
   // Synchronized image index and key
   const [imageIndex, setImageIndex] = useState(() => {
@@ -404,82 +393,76 @@ export default function SlidingPuzzle({
   const blankIdx = board.indexOf(0);
 
   return (
-    <div className="flex min-h-dvh flex-col bg-dark-base text-white font-mono select-none">
-      {/* Confetti celebration */}
-      {((isRace && winner === mySlot) || (!isRace && winner === 'coop')) && (
-        <div className="fixed inset-0 pointer-events-none z-50">
-          <Confetti
-            width={windowDim.width}
-            height={windowDim.height}
-            recycle={false}
-            numberOfPieces={400}
-            gravity={0.15}
-          />
-        </div>
-      )}
+    <div className="flex min-h-dvh flex-col bg-[#A78BFA] bg-[linear-gradient(to_right,#00000015_1px,transparent_1px),linear-gradient(to_bottom,#00000015_1px,transparent_1px)] bg-[size:40px_40px] text-ink font-rubik select-none relative overflow-hidden">
+      
+      {/* GameOverlay handles Confetti and Winner Modal */}
+      <GameOverlay 
+        winner={winner}
+        mySlot={mySlot}
+        myName={myName}
+        opponentName={opponentName}
+        isDraw={false}
+        rematchState={rematchState}
+        onRequestRematch={handleRequestRematch}
+        onAcceptRematch={handleAcceptRematch}
+        onExit={onExit}
+      />
 
       {/* Header */}
-      <header className="bg-dark-panel border-b border-white/10 px-4 py-3">
-        <div className="flex items-center justify-between max-w-xl mx-auto">
-          <div className="flex items-center gap-2">
-            <span className="text-lg">🧩</span>
-            <div>
-              <h2 className="text-sm font-semibold uppercase tracking-wider">
-                Sliding Puzzle <span className="text-xs text-brand-pink font-normal font-sans">({isRace ? 'Race' : 'Co-op'})</span>
-              </h2>
-            </div>
-          </div>
+      <header className="flex justify-between items-center px-4 sm:px-6 relative z-10 shrink-0 w-full pt-4 pb-2 mx-auto max-w-xl">
+        <h2 className="font-black uppercase text-xl sm:text-2xl tracking-tight text-ink drop-shadow-sm flex items-center gap-2">
+          🧩 Sliding <span className="hidden xs:inline">Puzzle</span> 
+          <span className="text-[10px] sm:text-xs font-bold uppercase tracking-widest px-2 py-1 rounded-sm bg-ink text-cream -translate-y-1">
+            {isRace ? 'Race' : 'Co-op'}
+          </span>
+        </h2>
 
-          <div className="flex items-center gap-3">
-            {/* Number hint toggle */}
-            <button
-              onClick={() => setShowNumbers(prev => !prev)}
-              title={showNumbers ? 'Hide tile numbers' : 'Show tile numbers'}
-              className="flex items-center gap-1.5 rounded px-2.5 py-1 text-xs border border-white/15 bg-dark-base/60 hover:border-white/30 text-white/70 transition-colors"
-            >
-              {showNumbers ? <EyeOff size={13} /> : <Eye size={13} />}
-              <span className="hidden xs:inline">{showNumbers ? 'Hide #' : 'Show #'}</span>
-            </button>
+        <div className="flex items-center gap-2 sm:gap-3">
+          <button
+            onClick={() => setShowNumbers(prev => !prev)}
+            title={showNumbers ? 'Hide tile numbers' : 'Show tile numbers'}
+            className="flex items-center justify-center rounded-xl px-3 py-2 bg-yellow border-[3px] border-ink text-ink shadow-[3px_3px_0_var(--ink)] active:translate-x-[2px] active:translate-y-[2px] active:shadow-[1px_1px_0_var(--ink)] hover:brightness-110 transition-all font-black text-xs uppercase"
+          >
+            {showNumbers ? <EyeOff size={16} className="mr-1" /> : <Eye size={16} className="mr-1" />}
+            <span className="hidden xs:inline">{showNumbers ? 'Hide #' : 'Show #'}</span>
+          </button>
 
-            <button
-              onClick={onExit}
-              className="text-xs text-white/60 hover:text-white transition-colors"
-            >
-              ← Lobby
-            </button>
-          </div>
+          <LeaveButton onClick={onExit} />
         </div>
       </header>
 
-      {/* Score / Status bar */}
-      <div className="bg-dark-panel/80 border-b border-white/10 px-4 py-2.5">
-        <div className="max-w-xl mx-auto">
+      {/* Main Container for vertical centering */}
+      <main className="flex-1 flex flex-col items-center justify-center p-4 z-10 w-full relative pb-10 gap-8 sm:gap-12">
+        {/* Score / Status bar */}
+        <div className="w-full max-w-xl mx-auto flex flex-col items-center justify-center">
           {isRace ? (
             /* Race Mode Header */
-            <div className="flex items-center justify-between gap-4">
+            <div className="w-full flex items-center justify-between gap-4 bg-cream border-[4px] border-ink p-3 rounded-xl shadow-[4px_4px_0_var(--ink)]">
+              {/* My Progress */}
               <div className="flex-1 min-w-0">
-                <div className="flex items-center justify-between text-xs mb-1 gap-1">
-                  <span className="text-brand-pink font-semibold truncate">You ({myName})</span>
-                  <span className="text-white/80 shrink-0 font-medium">{myProgressData.percent}%</span>
+                <div className="flex items-center justify-between text-xs sm:text-sm font-black uppercase tracking-tight mb-1">
+                  <span className="truncate pr-2">You ({myName})</span>
+                  <span className="shrink-0">{myProgressData.percent}%</span>
                 </div>
-                <div className="h-2 w-full rounded-full bg-white/10 overflow-hidden">
+                <div className="h-4 w-full rounded-full bg-ink overflow-hidden border-2 border-ink">
                   <div
-                    className="h-full bg-brand-pink transition-all duration-300"
+                    className="h-full bg-yellow transition-all duration-300"
                     style={{ width: `${myProgressData.percent}%` }}
                   />
                 </div>
               </div>
 
-              <div className="h-6 w-px bg-white/10 shrink-0" />
+              <div className="font-black text-ink text-xl">VS</div>
 
+              {/* Opponent Progress */}
               <div className="flex-1 min-w-0">
-                <div className="flex items-center justify-between text-xs mb-1 gap-1">
-                  <span className="text-dark-accent font-semibold truncate">{opponentName}</span>
-                  <span className="text-white/80 shrink-0 font-medium">{opponentProgressData.percent}%</span>
+                <div className="flex items-center justify-between text-xs sm:text-sm font-black uppercase tracking-tight mb-1">
+                  <span className="truncate pr-2">{opponentName}</span>
+                  <span className="shrink-0">{opponentProgressData.percent}%</span>
                 </div>
-                <div className="h-2 w-full rounded-full bg-white/10 overflow-hidden">
+                <div className="h-4 w-full rounded-full bg-ink overflow-hidden border-2 border-ink">
                   <div
-                    className="h-full bg-dark-accent transition-all duration-300"
+                    className="h-full bg-coral transition-all duration-300"
                     style={{ width: `${opponentProgressData.percent}%` }}
                   />
                 </div>
@@ -487,77 +470,22 @@ export default function SlidingPuzzle({
             </div>
           ) : (
             /* Co-op Mode Header */
-            <div className="flex items-center justify-between text-xs px-1">
-              <div className="flex items-center gap-2">
-                <span className="text-white/50 uppercase">Time:</span>
-                <span className="font-semibold text-white/90">{formatTime(elapsedSeconds)}</span>
+            <div className="inline-flex bg-yellow border-[4px] border-ink shadow-[4px_4px_0_var(--ink)] rounded-xl px-4 sm:px-6 py-2 sm:py-3 -rotate-1 items-center justify-center gap-6">
+              <div className="flex flex-col items-center">
+                <span className="text-[10px] font-bold uppercase tracking-widest text-ink/70">Time</span>
+                <span className="font-black text-xl sm:text-2xl text-ink leading-none">{formatTime(elapsedSeconds)}</span>
               </div>
-              <div className="flex items-center gap-2">
-                <span className="text-white/50 uppercase">Solved:</span>
-                <span className="font-semibold text-brand-pink">{currentProgress.percent}%</span>
+              <div className="w-1 h-8 bg-ink rounded-full" />
+              <div className="flex flex-col items-center">
+                <span className="text-[10px] font-bold uppercase tracking-widest text-ink/70">Solved</span>
+                <span className="font-black text-xl sm:text-2xl text-ink leading-none">{currentProgress.percent}%</span>
               </div>
             </div>
           )}
         </div>
-      </div>
 
-      {/* Winner Banner / Rematch Controls */}
-      {winner && (
-        <div className="bg-dark-panel border-b border-white/10 px-4 py-4 text-center animate-in fade-in">
-          {isRace ? (
-            <h3
-              className="font-spicy text-3xl mb-3"
-              style={{ color: winner === mySlot ? '#D6F24C' : '#CF005A' }}
-            >
-              {winner === mySlot ? '🏆 You Solved It First!' : `Partner Won (${opponentName})`}
-            </h3>
-          ) : (
-            <div className="mb-3">
-              <h3 className="font-spicy text-3xl text-dark-accent mb-1">
-                🎉 Puzzle Solved Together!
-              </h3>
-              <p className="text-xs text-white/70">
-                Completed in <span className="font-bold text-white">{moves} moves</span> and <span className="font-bold text-white">{formatTime(elapsedSeconds)}</span>
-              </p>
-            </div>
-          )}
-
-          {rematchState === null && (
-            <button
-              onClick={handleRequestRematch}
-              className="rounded-lg bg-brand-pink px-6 py-2 text-sm font-semibold uppercase tracking-wide text-white transition-all hover:opacity-90 shadow-md"
-            >
-              Play Again
-            </button>
-          )}
-
-          {rematchState === 'requesting' && (
-            <p className="text-sm text-white/60 animate-pulse">
-              ⏳ Waiting for partner to accept...
-            </p>
-          )}
-
-          {rematchState === 'incoming' && (
-            <div className="flex flex-col items-center gap-3">
-              <p className="text-sm font-semibold text-dark-accent">
-                Partner wants to play again!
-              </p>
-              <button
-                onClick={handleAcceptRematch}
-                className="rounded-lg px-6 py-2 text-sm font-semibold uppercase tracking-wide text-dark-base transition-all hover:opacity-90 shadow-md"
-                style={{ backgroundColor: '#D6F24C' }}
-              >
-                Accept ✓ Play Again
-              </button>
-            </div>
-          )}
-        </div>
-      )}
-
-      {/* Main Puzzle Area */}
-      <main className="flex-1 flex flex-col items-center justify-center p-4">
-        {/* Puzzle Board Container (Mobile first: min(85vw, 360px)) */}
-        <div className="w-full max-w-[340px] sm:max-w-[380px] aspect-square rounded-2xl bg-[#1a1715] p-2.5 sm:p-3 border border-white/15 shadow-2xl relative">
+        {/* Puzzle Board Container */}
+        <div className="w-full max-w-[340px] sm:max-w-[420px] aspect-square rounded-2xl bg-cream p-3 sm:p-4 border-[6px] sm:border-[8px] border-ink shadow-[8px_8px_0_var(--ink)] sm:shadow-[16px_16px_0_var(--ink)] relative">
           <div className="grid grid-cols-4 grid-rows-4 gap-1.5 sm:gap-2 w-full h-full">
             {board.map((tileValue, currentIndex) => {
               if (tileValue === 0) {
@@ -565,9 +493,8 @@ export default function SlidingPuzzle({
                 return (
                   <div
                     key="blank"
-                    className="w-full h-full rounded-lg bg-black/40 border border-dashed border-white/10 shadow-inner flex items-center justify-center"
+                    className="w-full h-full rounded-xl border-[3px] border-dashed border-ink/30 bg-transparent flex items-center justify-center"
                   >
-                    <span className="text-[10px] text-white/15 font-mono">empty</span>
                   </div>
                 );
               }
@@ -582,7 +509,6 @@ export default function SlidingPuzzle({
               const isPlacedCorrectly = tileValue === currentIndex + 1;
 
               // CSS Background coordinates for slicing the source image
-              // Column: 0 -> 0%, 1 -> 33.333%, 2 -> 66.667%, 3 -> 100%
               const bgPosX = (origCol / (GRID_SIZE - 1)) * 100;
               const bgPosY = (origRow / (GRID_SIZE - 1)) * 100;
 
@@ -591,34 +517,29 @@ export default function SlidingPuzzle({
                   key={tileValue}
                   onClick={() => handleTileClick(currentIndex)}
                   disabled={!isMovable || !!winner}
-                  className={`relative w-full h-full rounded-lg overflow-hidden transition-all duration-150 active:scale-95 touch-manipulation select-none border ${
+                  className={`relative w-full h-full rounded-xl overflow-hidden transition-all duration-200 touch-manipulation select-none border-[3px] border-ink ${
                     isMovable
-                      ? 'cursor-pointer border-brand-pink/50 hover:border-brand-pink hover:shadow-md hover:brightness-105'
-                      : 'cursor-default border-white/10 opacity-95'
+                      ? 'cursor-pointer hover:shadow-[4px_4px_0_var(--ink)] hover:-translate-y-[2px] hover:-translate-x-[2px] hover:brightness-110'
+                      : 'cursor-default opacity-100 shadow-[2px_2px_0_var(--ink)]'
                   }`}
                   style={{
                     backgroundImage: activeImageUrl ? `url(${activeImageUrl})` : undefined,
                     backgroundSize: '400% 400%',
                     backgroundPosition: `${bgPosX}% ${bgPosY}%`,
-                    backgroundColor: activeImageUrl ? '#222' : '#2d2530',
+                    backgroundColor: activeImageUrl ? '#222' : 'var(--coral)',
                   }}
                 >
                   {/* Subtle number pill for orientation/accessibility */}
                   {showNumbers && (
                     <div
-                      className={`absolute top-1 left-1 px-1.5 py-0.5 rounded text-[10px] sm:text-[11px] font-bold shadow-sm backdrop-blur-md ${
+                      className={`absolute top-1 left-1 px-1.5 py-0.5 rounded shadow-[2px_2px_0_var(--ink)] border-2 border-ink text-[10px] sm:text-xs font-black uppercase ${
                         isPlacedCorrectly
-                          ? 'bg-dark-accent/90 text-dark-base'
-                          : 'bg-black/70 text-white/90 border border-white/20'
+                          ? 'bg-yellow text-ink'
+                          : 'bg-cream text-ink'
                       }`}
                     >
                       {tileValue}
                     </div>
-                  )}
-
-                  {/* Movable indicator dot on hover/touch */}
-                  {isMovable && !winner && (
-                    <div className="absolute bottom-1 right-1 h-2 w-2 rounded-full bg-brand-pink/80 animate-ping" />
                   )}
                 </button>
               );
@@ -626,25 +547,43 @@ export default function SlidingPuzzle({
           </div>
         </div>
 
-        {/* Quick controls / help under the board */}
-        <div className="mt-4 flex items-center justify-between max-w-[340px] sm:max-w-[380px] w-full text-xs text-white/50">
-          <div className="flex items-center gap-1.5">
-            <span className="h-2 w-2 rounded-full bg-dark-accent" />
-            <span>Blue badge = correct position</span>
-          </div>
-
-          <div className="text-[11px] text-white/40">
-            Tap or use arrow keys
-          </div>
-        </div>
       </main>
 
-      {/* Footer */}
-      <footer className="flex h-11 items-center justify-center bg-dark-panel border-t border-white/10 text-xs text-white/40">
-        {isRace
-          ? 'Race mode: Slide tiles to solve your puzzle before your partner!'
-          : 'Co-op mode: Work together on the same board in real-time!'}
-      </footer>
+      {/* Decorative Neo-Brutalist Sticker */}
+      <div className="absolute bottom-6 right-6 md:bottom-12 md:right-12 pointer-events-none rotate-12 z-0 hidden sm:block">
+        <div className="bg-coral border-[3px] border-ink shadow-[4px_4px_0_var(--ink)] px-4 py-2 font-black text-ink uppercase tracking-tight text-sm">
+          {isRace ? 'Go Fast!' : 'Teamwork!'}
+        </div>
+      </div>
+      {/* Info Button - Bottom Left */}
+      <button
+        onClick={() => setShowInfo(true)}
+        className="fixed bottom-6 left-6 z-50 w-12 h-12 rounded-full bg-yellow border-[3px] border-ink flex items-center justify-center shadow-[4px_4px_0_var(--ink)] active:translate-x-[2px] active:translate-y-[2px] active:shadow-[1px_1px_0_var(--ink)] transition-all cursor-pointer"
+        aria-label="How to play"
+      >
+        <span className="font-black text-2xl text-ink">?</span>
+      </button>
+
+      {/* Info Modal */}
+      {showInfo && (
+        <div className="fixed inset-0 z-[60] flex items-center justify-center bg-ink/70 backdrop-blur-sm p-4">
+          <div className="bg-cream border-[4px] border-ink p-6 rounded-xl shadow-[8px_8px_0_var(--ink)] max-w-sm w-full relative">
+            <button 
+              onClick={() => setShowInfo(false)}
+              className="absolute -top-4 -right-4 w-10 h-10 bg-brand-pink border-[3px] border-ink rounded-full flex items-center justify-center text-white font-black hover:bg-coral shadow-[2px_2px_0_var(--ink)] active:translate-x-[1px] active:translate-y-[1px] active:shadow-none cursor-pointer"
+              aria-label="Close"
+            >
+              X
+            </button>
+            <h3 className="font-black text-xl uppercase mb-3 text-ink">How to Play</h3>
+            <p className="text-sm font-medium text-ink/80 leading-relaxed">
+              {isRace 
+                ? 'Slide the tiles to solve the puzzle before your partner. The missing tile is the key!' 
+                : 'Work together to slide the tiles and solve the puzzle. You share the same board!'}
+            </p>
+          </div>
+        </div>
+      )}
     </div>
   );
 }

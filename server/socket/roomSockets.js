@@ -1,6 +1,6 @@
 import { roomStore } from '../store/roomStore.js';
 import { bombPartyService } from '../games/bombPartyService.js';
-import { battleshipService } from '../services/battleshipService.js';
+import { battleshipService } from '../games/battleshipService.js';
 import { wordleService } from '../games/wordleService.js';
 
 export function setupSocketHandlers(io) {
@@ -98,9 +98,16 @@ export function setupSocketHandlers(io) {
 
     // Client requests to join a room
     socket.on('join_room', ({ code, clientId, name }, callback) => {
-      if (!code || !clientId) {
+      if (!code || typeof code !== 'string' || !clientId || typeof clientId !== 'string') {
         if (callback) callback({ error: 'invalid_params' });
         return;
+      }
+
+      let sanitizedName = null;
+      if (name !== undefined && name !== null) {
+        if (typeof name !== 'string') return;
+        sanitizedName = name.replace(/[\x00-\x1F\x7F-\x9F]/g, '').trim().slice(0, 20);
+        if (sanitizedName.length === 0) sanitizedName = null;
       }
 
       const formattedCode = code.toUpperCase().trim();
@@ -111,7 +118,7 @@ export function setupSocketHandlers(io) {
         return;
       }
 
-      const result = roomStore.addOrReconnectParticipant(room, clientId, socket.id, name || null);
+      const result = roomStore.addOrReconnectParticipant(room, clientId, socket.id, sanitizedName);
 
       if (!result.ok) {
         if (callback) callback({ error: result.error });
@@ -285,6 +292,8 @@ export function setupSocketHandlers(io) {
 
     // ─── Game Chat ────────────────────────────────────────────────────────────
     socket.on('game_chat', ({ code, text }) => {
+      if (code && typeof code !== 'string') return;
+      
       const roomCode = (code || socket.data.roomCode)?.toUpperCase().trim();
       if (!roomCode || typeof text !== 'string') return;
 
@@ -292,7 +301,7 @@ export function setupSocketHandlers(io) {
       const clientId = socket.data.clientId;
       if (!room || !clientId) return;
 
-      const trimmedText = text.trim().slice(0, 160);
+      const trimmedText = text.trim().slice(0, 300);
       if (!trimmedText) return;
 
       const last = lastChatAt.get(clientId) || 0;

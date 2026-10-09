@@ -8,11 +8,10 @@ import MiniSudokuRace from './games/MiniSudokuRace';
 import MemoryRace from './games/MemoryRace';
 import SlidingPuzzle from './games/SlidingPuzzle';
 import DotsAndBoxes from './games/DotsAndBoxes';
-import Minesweeper from './games/Minesweeper';
 import ThisOrThat from './games/ThisOrThat';
 import BombParty from './games/BombParty';
 import Battleship from './games/Battleship';
-import WordleDuel from './games/WordleDuel';
+
 import WhoKnowsBetter from './games/WhoKnowsBetter';
 import GameChat from './GameChat';
 
@@ -37,15 +36,15 @@ class ErrorBoundary extends Component {
   render() {
     if (this.state.hasError) {
       return (
-        <div className="flex min-h-dvh flex-col bg-dark-base text-white font-mono items-center justify-center gap-4 px-6 text-center">
-          <p className="text-5xl">⚠️</p>
-          <p className="text-brand-pink text-lg font-semibold">Something went wrong in the game!</p>
-          <p className="text-white/60 text-sm max-w-xs">
+        <div className="flex min-h-dvh flex-col bg-bg text-headline font-space items-center justify-center gap-4 px-6 text-center">
+          <p className="text-5xl drop-shadow-md">⚠️</p>
+          <p className="text-coral text-2xl font-rubik font-black uppercase tracking-tight">Something went wrong!</p>
+          <p className="text-headline/70 text-sm font-bold max-w-xs">
             An unexpected error occurred. Your score is saved. Please go back to the lobby.
           </p>
           <button
             onClick={this.props.onExit}
-            className="mt-2 rounded-lg bg-brand-pink px-6 py-3 text-sm font-semibold uppercase tracking-wide text-white transition-all hover:bg-opacity-90"
+            className="mt-2 rounded-[12px] bg-coral border-[3px] border-ink px-6 py-3 text-sm font-rubik font-black uppercase tracking-wide text-ink transition-all shadow-[4px_4px_0_var(--ink)] hover:-translate-x-[1px] hover:-translate-y-[1px] hover:shadow-[5px_5px_0_var(--ink)] active:translate-x-[2px] active:translate-y-[2px] active:shadow-none"
           >
             ← Back to Lobby
           </button>
@@ -163,9 +162,6 @@ export default function GameContainer({ gameType, roomCode, mySlot, clientId, pr
       case 'tictactoe': return <TicTacToe {...gameProps} />;
       case 'connect4':  return <Connect4 {...gameProps} />;
       case 'dots_and_boxes': return <DotsAndBoxes {...gameProps} />;
-      case 'minesweeper_turn': return <Minesweeper {...gameProps} mode="turn" />;
-      case 'minesweeper_coop': return <Minesweeper {...gameProps} mode="coop" />;
-      case 'minesweeper':      return <Minesweeper {...gameProps} mode="turn" />;
       case 'chess':     return <Chess {...gameProps} />;
       case 'checkers':  return <Checkers {...gameProps} />;
       case 'sudoku':       return <SudokuRace {...gameProps} />;
@@ -177,7 +173,7 @@ export default function GameContainer({ gameType, roomCode, mySlot, clientId, pr
       case 'this_or_that': return <ThisOrThat {...gameProps} />;
       case 'bomb_party':   return <BombParty {...gameProps} />;
       case 'battleship':   return <Battleship {...gameProps} />;
-      case 'wordle':       return <WordleDuel {...gameProps} />;
+
       case 'who_knows_better': return <WhoKnowsBetter {...gameProps} />;
       default:
         return (
@@ -199,10 +195,10 @@ export default function GameContainer({ gameType, roomCode, mySlot, clientId, pr
       {/* 1. Reconnecting Indicator — non-blocking floating pill */}
       {isReconnecting && (
         <div className="fixed top-3 left-1/2 -translate-x-1/2 z-[60] pointer-events-none transition-all duration-300">
-          <div className="flex items-center gap-2 px-3.5 py-1.5 rounded-full bg-amber-950/90 border border-amber-500/40 text-amber-200 text-xs font-mono shadow-lg backdrop-blur-sm">
-            <span className="relative flex h-2 w-2">
-              <span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-amber-400 opacity-75"></span>
-              <span className="relative inline-flex rounded-full h-2 w-2 bg-amber-500"></span>
+          <div className="flex items-center gap-2 px-4 py-2 rounded-[8px] bg-yellow border-[3px] border-ink text-ink text-xs font-rubik font-black tracking-wider uppercase shadow-[4px_4px_0_#FC4F49]">
+            <span className="relative flex h-2.5 w-2.5">
+              <span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-ink opacity-75"></span>
+              <span className="relative inline-flex rounded-full h-2.5 w-2.5 bg-ink"></span>
             </span>
             <span>Reconnecting...</span>
           </div>
@@ -212,21 +208,21 @@ export default function GameContainer({ gameType, roomCode, mySlot, clientId, pr
       {/* 2. Partner Left / Disconnected Modal */}
       {showPartnerModal && (
         <div className="fixed inset-0 z-[70] flex items-center justify-center bg-black/80 backdrop-blur-sm p-4 animate-in fade-in">
-          <div className="w-full max-w-sm rounded-xl bg-[#1c1917] border border-white/10 p-6 text-center shadow-2xl font-mono">
-            <div className="mx-auto mb-4 flex h-12 w-12 items-center justify-center rounded-full bg-white/5 text-2xl">
+          <div className="w-full max-w-sm rounded-[16px] bg-cream border-[3px] border-ink p-6 text-center shadow-[8px_8px_0_#FC4F49] font-space">
+            <div className="mx-auto mb-4 flex h-14 w-14 items-center justify-center rounded-full bg-yellow border-[3px] border-ink shadow-[3px_3px_0_var(--ink)] text-2xl">
               {partnerExitReason === 'left' ? '👋' : '📡'}
             </div>
-            <h3 className="text-lg font-bold text-white mb-2">
+            <h3 className="text-xl font-rubik font-black uppercase tracking-tight text-ink mb-2">
               {partnerExitReason === 'left' ? 'Partner Left' : 'Partner Disconnected'}
             </h3>
-            <p className="text-sm text-white/70 mb-6">
+            <p className="text-sm text-ink/80 font-bold mb-6">
               {partnerExitReason === 'left'
                 ? `${opponentName} has left the game.`
                 : `${opponentName} disconnected. Waiting for them to reconnect, or you can return to the lobby.`}
             </p>
             <button
               onClick={onExit}
-              className="w-full py-3 px-4 rounded-lg bg-brand-pink hover:bg-brand-pink/90 text-white font-semibold text-sm transition-colors uppercase tracking-wider shadow-md"
+              className="w-full py-3 px-4 rounded-xl bg-coral border-[3px] border-ink hover:bg-pink text-ink font-rubik font-black transition-all uppercase tracking-wider shadow-[4px_4px_0_var(--ink)] hover:-translate-x-[1px] hover:-translate-y-[1px] hover:shadow-[5px_5px_0_var(--ink)] active:translate-x-[2px] active:translate-y-[2px] active:shadow-none"
             >
               Return to Room Lobby
             </button>
@@ -235,7 +231,7 @@ export default function GameContainer({ gameType, roomCode, mySlot, clientId, pr
       )}
 
       {renderGame()}
-      <GameChat roomCode={roomCode} socket={socket} opponentName={opponentName} />
+      <GameChat roomCode={roomCode} socket={socket} opponentName={opponentName} isDarkTheme={gameType === 'tictactoe'} />
     </ErrorBoundary>
   );
 }

@@ -1,7 +1,11 @@
 import React, { useState, useEffect } from 'react';
+import LeaveButton from '../ui/LeaveButton';
 import Confetti from 'react-confetti';
+import { Circle } from 'lucide-react';
 import { audioSynth } from '../../utils/audio';
 import { gameAudio } from '../../utils/gameAudio';
+import { useRematch } from '../../hooks/useRematch';
+import GameOverlay from '../ui/GameOverlay';
 
 const ROWS = 6;
 const COLS = 7;
@@ -14,9 +18,15 @@ export default function Connect4({ roomCode, mySlot, myName, opponentName, socke
   const [winningCells, setWinningCells] = useState([]);
   const [isDraw, setIsDraw] = useState(false);
   const [gameStarted, setGameStarted] = useState(false);
-  const [hoveredCol, setHoveredCol] = useState(null);
-  // rematchState: null | 'requesting' | 'incoming'
-  const [rematchState, setRematchState] = useState(null);
+  const [showInfo, setShowInfo] = useState(false);
+  const { rematchState, requestRematch, acceptRematch } = useRematch(socket, roomCode, () => {
+    setBoard(emptyBoard());
+    setCurrentTurn('p1');
+    setWinner(null);
+    setWinningCells([]);
+    setIsDraw(false);
+    setGameStarted(false);
+  });
   const [windowDim, setWindowDim] = useState({ 
     width: typeof window !== 'undefined' ? window.innerWidth : 0, 
     height: typeof window !== 'undefined' ? window.innerHeight : 0 
@@ -94,27 +104,8 @@ export default function Connect4({ roomCode, mySlot, myName, opponentName, socke
       else setWinner(gameWinner);
     };
 
-    const handleRematchRequested = () => {
-      setRematchState(prev => {
-        if (prev === 'requesting') return 'requesting';
-        return 'incoming';
-      });
-    };
-
-    const handleRematchAccepted = () => {
-      setBoard(emptyBoard());
-      setCurrentTurn('p1');
-      setWinner(null);
-      setWinningCells([]);
-      setIsDraw(false);
-      setGameStarted(false);
-      setRematchState(null);
-    };
-
     socket.on('game_state_update', handleGameStateUpdate);
     socket.on('game_ended', handleGameEnded);
-    socket.on('rematch_requested', handleRematchRequested);
-    socket.on('rematch_accepted', handleRematchAccepted);
 
     if (!gameStarted) {
       socket.emit('start_game', {
@@ -131,8 +122,6 @@ export default function Connect4({ roomCode, mySlot, myName, opponentName, socke
     return () => {
       socket.off('game_state_update', handleGameStateUpdate);
       socket.off('game_ended', handleGameEnded);
-      socket.off('rematch_requested', handleRematchRequested);
-      socket.off('rematch_accepted', handleRematchAccepted);
     };
   }, [socket, roomCode, gameStarted]);
 
@@ -204,17 +193,8 @@ export default function Connect4({ roomCode, mySlot, myName, opponentName, socke
     checkWinner(newBoard);
   };
 
-  const handleRequestRematch = () => {
-    setRematchState('requesting');
-    socket.emit('request_rematch', { code: roomCode });
-  };
-
-  const handleAcceptRematch = () => {
-    socket.emit('request_rematch', { code: roomCode });
-  };
-
   return (
-    <div className="flex min-h-dvh flex-col bg-dark-base text-white font-space selection:bg-brand-pink/30">
+    <div className="flex min-h-dvh w-full flex-col bg-[#7DD3FC] text-ink font-rubik relative overflow-hidden">
       {winner === mySlot && (
         <div className="fixed inset-0 pointer-events-none z-50">
           <Confetti 
@@ -227,61 +207,52 @@ export default function Connect4({ roomCode, mySlot, myName, opponentName, socke
           />
         </div>
       )}
+      
+      <GameOverlay 
+        winner={winner}
+        mySlot={mySlot}
+        myName={myName}
+        opponentName={opponentName}
+        isDraw={isDraw}
+        rematchState={rematchState}
+        onRequestRematch={requestRematch}
+        onAcceptRematch={acceptRematch}
+        onExit={onExit}
+      />
+
       {/* Header */}
-      <header className="bg-dark-panel border-b border-white/5 px-4 py-3 shadow-md relative z-10">
-        <div className="flex items-center justify-between max-w-2xl mx-auto">
-          <h2 className="text-2xl font-baloo tracking-wide text-brand-pink drop-shadow-sm pt-1">Connect 4</h2>
-          <button
-            onClick={() => { gameAudio.pop(); onExit(); }}
-            className="text-sm font-space text-white/60 hover:text-white transition-colors"
-          >
-            ← Back to Lobby
-          </button>
-        </div>
+      <header className="flex justify-between items-center px-6 relative z-10 shrink-0 w-full pt-4 pb-2 mx-auto max-w-5xl">
+        <h2 className="font-black uppercase text-2xl tracking-tight text-ink">Connect 4</h2>
+        <LeaveButton onClick={onExit} />
       </header>
 
       {/* Main game area */}
-      <main className="flex-1 flex flex-col items-center justify-center px-2 py-6 relative overflow-hidden">
-        {/* Background Ambient Glow */}
-        <div className="absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 w-3/4 h-3/4 rounded-full bg-brand-pink/5 blur-3xl pointer-events-none" />
-
-        {/* Turn indicator or result */}
-        {isGameOver ? (
-          <div className="mb-6 text-center z-10 animate-fade-in-up">
-            <h3
-              className="font-baloo text-5xl mb-2 drop-shadow-[0_4px_12px_rgba(0,0,0,0.5)] pt-2"
-              style={{ color: winner === mySlot ? '#D6F24C' : '#FC4F49' }}
-            >
-              {isDraw ? 'Draw!' : winner === mySlot ? 'You Win!' : 'You Lose'}
-            </h3>
-            <p className="text-lg font-space text-white/70">
-              {isDraw ? 'No one wins this round' : `${winner === mySlot ? myName : opponentName} wins`}
-            </p>
+      <main className="flex-1 w-full max-w-5xl mx-auto flex flex-col lg:flex-row items-center justify-center p-4 gap-8 lg:gap-12 relative z-10">
+        
+        {/* Player 2 (Top/Right in desktop) - YELLOW */}
+        <div className={`flex items-center gap-3 shrink-0 order-1 lg:order-3 z-20 px-4 py-2 rounded-full border-[3px] border-ink bg-yellow text-ink shadow-[4px_4px_0_var(--ink)] transition-all duration-200 ease-out relative ${currentTurn === 'p2' && !isGameOver ? '-translate-y-2 shadow-[8px_8px_0_var(--ink)]' : 'opacity-80 grayscale-[20%]'}`}>
+          <div className="flex items-center justify-center w-8 h-8 rounded-full border-2 border-ink bg-cream">
+             <Circle size={16} className="text-yellow fill-yellow" strokeWidth={2} />
           </div>
-        ) : (
-          <div className="mb-6 text-center z-10">
-            <p className="text-xl font-baloo tracking-widest text-white/90">
-              {isMyTurn ? 'Your turn' : `${opponentName}'s turn`}
-            </p>
-            <div className="mt-2 flex items-center justify-center gap-2">
-              <div 
-                className={`h-4 w-4 rounded-full shadow-[0_0_10px_rgba(255,255,255,0.5)] ${isMyTurn ? (mySlot === 'p1' ? 'bg-[#FC4F49]' : 'bg-[#38BDF8]') : 'bg-white/20'}`} 
-              />
+          <span className="font-black uppercase text-sm">{mySlot === 'p2' ? myName : opponentName}</span>
+          
+          {/* Turn Sticker for P2 */}
+          {currentTurn === 'p2' && !isGameOver && (
+            <div className="absolute -top-3 -right-2 bg-coral text-ink font-black text-[10px] uppercase px-2 py-0.5 border-2 border-ink shadow-[2px_2px_0_var(--ink)] rotate-[8deg] z-10">
+              {mySlot === 'p2' ? 'YOUR TURN' : 'TURN'}
             </div>
-          </div>
-        )}
+          )}
+        </div>
 
-        {/* Board Area */}
-        <div className="mb-10 overflow-x-auto max-w-full pb-10 px-4 z-10">
+        {/* Board Container */}
+        <div className="order-2 relative z-10 w-full max-w-[420px] mx-auto bg-[#1E3A8A] border-[4px] border-ink p-4 rounded-xl shadow-[12px_12px_0_var(--ink)]">
           <div className="flex justify-center min-w-max">
-            {/* The 3D Tactile Board container - True 3D Beige */}
-            <div className="grid grid-cols-7 gap-2 sm:gap-3 bg-[#D1BE9C] p-4 sm:p-5 rounded-3xl border-t-[3px] border-l-[3px] border-[#FFF8ED] shadow-[0_16px_0_#938367,_0_32px_40px_rgba(0,0,0,0.8),_inset_0_4px_15px_rgba(255,255,255,0.6)] relative mt-2">
-
+            <div className="grid grid-cols-7 gap-1 sm:gap-2 relative">
               {board[0].map((_, colIndex) => {
                 const col = board.map(row => row[colIndex]);
                 const isColFull = col[0] !== null;
                 return (
-                  <div key={colIndex} className="flex flex-col gap-2 sm:gap-3 relative">
+                  <div key={colIndex} className="flex flex-col gap-1 sm:gap-2 relative">
                     {/* The Cells */}
                     {col.map((cell, rowIndex) => {
                       const isWinningCell = winningCells.some(c => c[0] === rowIndex && c[1] === colIndex);
@@ -290,46 +261,15 @@ export default function Connect4({ roomCode, mySlot, myName, opponentName, socke
                       return (
                         <div 
                           key={`${rowIndex}-${colIndex}`} 
-                          // Holes match the dark-base background, highlighted bottom edge shows board thickness
-                          className="w-12 h-12 sm:w-16 sm:h-16 bg-dark-base rounded-full shadow-[0_2px_0_rgba(255,255,255,0.7),_0_3px_5px_rgba(0,0,0,0.2)] relative flex items-center justify-center"
+                          className="w-10 h-10 sm:w-12 sm:h-12 bg-[#7DD3FC] rounded-full border-[3px] border-ink flex items-center justify-center shadow-[inset_0_4px_4px_rgba(0,0,0,0.2)]"
                         >
                           {/* The Chip */}
                           {cell && (
                             <div 
-                              className={`absolute inset-0 w-full h-full rounded-full animate-drop-bounce transition-all duration-300 ${dimPiece ? 'opacity-40 grayscale-[50%]' : 'opacity-100'} ${isWinningCell ? 'z-20 scale-105' : 'z-10'}`}
+                              className={`w-[80%] h-[80%] rounded-full border-[3px] border-ink shadow-[0_2px_0_var(--ink)] transition-all duration-300 ${dimPiece ? 'opacity-40 grayscale-[50%]' : 'opacity-100'} ${isWinningCell ? 'z-20 scale-110' : 'z-10'}`}
                               style={{
-                                background: cell === 'p1' 
-                                  ? 'linear-gradient(135deg, #ff6b6b 0%, #c92a2a 100%)' 
-                                  : 'linear-gradient(135deg, #4dabf7 0%, #1864ab 100%)',
-                                boxShadow: isWinningCell 
-                                  ? `0 0 25px 8px ${cell === 'p1' ? '#FC4F49' : '#38BDF8'}, inset 0 4px 4px rgba(255,255,255,0.5), inset 0 -4px 6px rgba(0,0,0,0.5)`
-                                  : 'inset 0 4px 4px rgba(255,255,255,0.4), inset 0 -4px 6px rgba(0,0,0,0.5), 0 4px 8px rgba(0,0,0,0.4)',
-                                border: isWinningCell ? `2px solid ${cell === 'p1' ? '#fff' : '#fff'}` : 'none'
+                                backgroundColor: cell === 'p1' ? '#FC4F49' : '#FDE047'
                               }}
-                            >
-                              {/* Inner ring for physical chip look */}
-                              <div 
-                                className="absolute inset-2 sm:inset-2.5 rounded-full border border-black/30"
-                                style={{
-                                  boxShadow: 'inset 0 2px 5px rgba(0,0,0,0.4), 0 1px 3px rgba(255,255,255,0.4)'
-                                }}
-                              />
-                            </div>
-                          )}
-
-                          {/* True 3D Depth Overlay (shadow falls OVER the chip so it looks deep inside the hole) */}
-                          <div 
-                            className="absolute inset-0 rounded-full pointer-events-none z-30"
-                            style={{
-                              boxShadow: 'inset 0 12px 16px -4px rgba(0,0,0,0.9), inset 0 2px 4px rgba(0,0,0,0.6)'
-                            }}
-                          />
-
-                          {/* Winning cell glow pulse overlay */}
-                          {isWinningCell && (
-                            <div 
-                              className="absolute inset-0 rounded-full animate-pulse z-40 pointer-events-none"
-                              style={{ boxShadow: `inset 0 0 20px 5px ${cell === 'p1' ? '#FC4F49' : '#38BDF8'}` }}
                             />
                           )}
                         </div>
@@ -339,7 +279,7 @@ export default function Connect4({ roomCode, mySlot, myName, opponentName, socke
                     {/* Hover column hit-area */}
                     <button
                       className={`absolute inset-[-4px] z-40 cursor-pointer rounded-2xl transition-colors duration-200 ${
-                        isGameOver || isColFull || !isMyTurn ? 'disabled:cursor-not-allowed' : 'hover:bg-black/5'
+                        isGameOver || isColFull || !isMyTurn ? 'disabled:cursor-not-allowed' : 'hover:bg-ink/10'
                       }`}
                       onClick={() => handleColumnClick(colIndex)}
                       disabled={!isMyTurn || isGameOver || isColFull}
@@ -352,51 +292,49 @@ export default function Connect4({ roomCode, mySlot, myName, opponentName, socke
           </div>
         </div>
 
-        {/* Rematch controls */}
-        {isGameOver && (
-          <div className="flex flex-col items-center gap-4 z-10 animate-fade-in-up">
-            {rematchState === null && (
-              <button
-                onClick={() => { gameAudio.pop(); handleRequestRematch(); }}
-                className="btn-tactile bg-brand-pink text-white px-8 py-3 text-lg font-baloo tracking-wide"
-              >
-                Request Rematch
-              </button>
-            )}
-            {rematchState === 'requesting' && (
-              <p className="text-white/60 font-baloo text-xl tracking-wider animate-pulse">Waiting for partner...</p>
-            )}
-            {rematchState === 'incoming' && (
-              <div className="flex flex-col items-center gap-3">
-                <p className="text-brand-pink font-baloo text-2xl tracking-wide">Partner wants a rematch!</p>
-                <button
-                  onClick={() => { gameAudio.pop(); handleAcceptRematch(); }}
-                  className="btn-tactile bg-brand-blue text-dark-base px-8 py-3 text-lg font-baloo tracking-wide"
-                >
-                  Accept Rematch
-                </button>
-              </div>
-            )}
+        {/* Player 1 (Bottom/Left in desktop) - CORAL / RED */}
+        <div className={`flex items-center gap-3 shrink-0 order-3 lg:order-1 z-20 px-4 py-2 mt-6 lg:mt-8 rounded-full border-[3px] border-ink bg-coral text-ink shadow-[4px_4px_0_var(--ink)] transition-all duration-200 ease-out relative ${currentTurn === 'p1' && !isGameOver ? '-translate-y-2 shadow-[8px_8px_0_var(--ink)]' : 'opacity-80 grayscale-[20%]'}`}>
+          <div className="flex items-center justify-center w-8 h-8 rounded-full border-2 border-ink bg-cream">
+             <Circle size={16} className="text-coral fill-coral" strokeWidth={2} />
           </div>
-        )}
+          <span className="font-black uppercase text-sm">{mySlot === 'p1' ? myName : opponentName}</span>
+          
+          {/* Turn Sticker for P1 */}
+          {currentTurn === 'p1' && !isGameOver && (
+            <div className="absolute -top-3 -right-2 bg-yellow text-ink font-black text-[10px] uppercase px-2 py-0.5 border-2 border-ink shadow-[2px_2px_0_var(--ink)] rotate-[8deg] z-10">
+              {mySlot === 'p1' ? 'YOUR TURN' : 'TURN'}
+            </div>
+          )}
+        </div>
       </main>
 
-      {/* Footer */}
-      <footer className="flex h-14 items-center justify-center bg-dark-panel border-t border-white/10 relative z-10">
-        <span className="font-space font-semibold tracking-wide text-sm text-white/50 flex items-center gap-3">
-          You are {myName}
-          <span
-            className="inline-block w-5 h-5 rounded-full shadow-[inset_0_2px_4px_rgba(255,255,255,0.3),_0_2px_4px_rgba(0,0,0,0.5)] border border-black/20"
-            style={{ 
-              background: mySlot === 'p1' 
-                ? 'linear-gradient(135deg, #ff6b6b 0%, #c92a2a 100%)' 
-                : 'linear-gradient(135deg, #4dabf7 0%, #1864ab 100%)'
-            }}
-          >
-            <div className="absolute inset-1 rounded-full border border-black/20 shadow-[inset_0_1px_2px_rgba(0,0,0,0.1)]" />
-          </span>
-        </span>
-      </footer>
+      {/* Info Button - Bottom Left */}
+      <button
+        onClick={() => setShowInfo(true)}
+        className="fixed bottom-6 left-6 z-50 w-12 h-12 rounded-full bg-yellow border-[3px] border-ink flex items-center justify-center shadow-[4px_4px_0_var(--ink)] active:translate-x-[2px] active:translate-y-[2px] active:shadow-[1px_1px_0_var(--ink)] transition-all cursor-pointer"
+        aria-label="How to play"
+      >
+        <span className="font-black text-2xl text-ink">?</span>
+      </button>
+
+      {/* Info Modal */}
+      {showInfo && (
+        <div className="fixed inset-0 z-[60] flex items-center justify-center bg-ink/70 backdrop-blur-sm p-4">
+          <div className="bg-cream border-[4px] border-ink p-6 rounded-xl shadow-[8px_8px_0_var(--ink)] max-w-sm w-full relative">
+            <button 
+              onClick={() => setShowInfo(false)}
+              className="absolute -top-4 -right-4 w-10 h-10 bg-brand-pink border-[3px] border-ink rounded-full flex items-center justify-center text-white font-black hover:bg-red-500 shadow-[2px_2px_0_var(--ink)] active:translate-x-[1px] active:translate-y-[1px] active:shadow-none cursor-pointer"
+              aria-label="Close"
+            >
+              X
+            </button>
+            <h3 className="font-black text-xl uppercase mb-3 text-ink">How to Play</h3>
+            <p className="text-sm font-medium text-ink/80 leading-relaxed">
+              Drop your colored chips into the columns. The first player to connect 4 of their chips in a row (horizontally, vertically, or diagonally) wins!
+            </p>
+          </div>
+        </div>
+      )}
     </div>
   );
 }

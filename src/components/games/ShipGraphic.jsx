@@ -69,28 +69,28 @@ export default function ShipGraphic({ ship, className = '' }) {
     ? `0 0 ${size * 100} 100`
     : `0 0 100 ${size * 100}`;
 
-  // Theme colors strictly based on app brand tokens
+  // Theme colors based on Option 2: Toxic Sea (Mint & Purple)
   const theme = isSunk
     ? {
-        hullFill: '#23161A',
-        hullStroke: '#CF005A', // Brand Pink
-        deckFill: '#1A1014',
-        deckStroke: '#CF005A',
-        superstructure: '#3D1524',
-        accent: '#CF005A',
-        lineColor: '#6B1B36',
-        filter: 'drop-shadow(0 0 6px rgba(207,0,90,0.5))',
+        hullFill: '#F3F4F6', // light gray
+        hullStroke: '#0F172A', 
+        deckFill: '#E5E7EB',
+        deckStroke: '#0F172A',
+        superstructure: '#9CA3AF',
+        accent: '#EF4444', 
+        lineColor: '#0F172A',
+        filter: 'drop-shadow(2px 2px 0px #0F172A) grayscale(1)',
       }
     : {
-        hullFill: '#EFE7DB', // Warm Cream token
-        hullStroke: '#191919', // Dark base/border
-        deckFill: '#DFD6C8', // Subtle shaded cream
-        deckStroke: '#191919',
-        superstructure: '#2A2622',
-        accent: '#D6F24C', // Neon Lime Accent token
-        accentMuted: '#38BDF8', // Sage Blue token
-        lineColor: '#5C5449',
-        filter: 'drop-shadow(1px 2px 2px rgba(0,0,0,0.5))',
+        hullFill: '#A3E635', // Neon Lime
+        hullStroke: '#0F172A', // Ink
+        deckFill: '#84CC16', // slightly darker lime
+        deckStroke: '#0F172A',
+        superstructure: '#EC4899', // Hot Pink
+        accent: '#FFFFFF', 
+        accentMuted: '#FBCFE8', 
+        lineColor: '#0F172A',
+        filter: 'drop-shadow(3px 3px 0px #0F172A)',
       };
 
   return (

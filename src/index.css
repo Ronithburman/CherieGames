@@ -30,28 +30,76 @@
   --color-home-border: #343434;
   --color-home-border-light: #575757;
   --color-home-divider: #474747;
+  /* Home page redesign tokens */
+  --color-bg: var(--bg);
+  --color-headline: var(--headline);
+  --color-shadow-btn: var(--shadow-btn);
+  --color-shadow-toggle: var(--shadow-toggle);
+  --color-ink: var(--ink);
+  --color-coral: var(--coral);
+  --color-pink: var(--pink);
+  --color-cream: var(--cream);
+  --color-logo-text: var(--logo-text);
+  --color-yellow: var(--yellow);
+  --color-heart: var(--heart);
+
+  --font-rubik: 'Rubik', system-ui, sans-serif;
 }
 
-@layer base {
+html {
+  overflow-x: hidden;
+}
+
+:root {
+    --bg: #0B0E10;
+    --headline: #EDEDED;
+    --shadow-btn: #FFF0E6;
+    --shadow-toggle: #FFF1DC;
+    --ink: #0E0A1F;
+    --coral: #FC4F49;
+    --pink: #E395B7;
+    --cream: #FFF1DC;
+    --logo-text: #FFFCDE;
+    --yellow: #FFCB47;
+    --heart: #F6D56A;
+    --brand-red: #B20900;
+    --brand-pink: #CF005A;
+    --brand-blue: #38BDF8;
+    --brand-yellow: #F6D56A;
+  }
   body {
-    font-family: var(--font-mono);
+    font-family: var(--font-rubik);
     margin: 0;
     padding: 0;
     overflow-x: hidden;
     touch-action: manipulation;
   }
-}
 
-/* Custom scrollbar */
+/* Custom scrollbar (Tactile Design) */
 ::-webkit-scrollbar {
-  width: 6px;
+  width: 12px;
 }
 ::-webkit-scrollbar-track {
-  background: transparent;
+  background: var(--bg);
+  border-left: 3px solid var(--ink);
 }
 ::-webkit-scrollbar-thumb {
-  background: #38BDF8;
-  border-radius: 3px;
+  background: var(--yellow);
+  border: 3px solid var(--ink);
+  border-radius: 6px;
+}
+::-webkit-scrollbar-thumb:hover {
+  background: var(--coral);
+}
+
+/* Custom Selection Highlight */
+::selection {
+  background: var(--yellow);
+  color: var(--ink);
+}
+::-moz-selection {
+  background: var(--yellow);
+  color: var(--ink);
 }
 
 /* Mechanical Tactile Buttons */
@@ -668,7 +716,7 @@
 
 .tang-card-scene {
   width: 100%;
-  aspect-ratio: 5 / 4;
+  aspect-ratio: 16 / 9;
   display: flex;
   align-items: center;
   justify-content: center;
@@ -786,4 +834,40 @@
 }
 .animate-drop-bounce {
   animation: drop-bounce 0.5s cubic-bezier(0.25, 1, 0.5, 1) forwards;
+}
+
+/* Modal Animations */
+@keyframes slideUpFade {
+  0% {
+    opacity: 0;
+    transform: translateY(120px) scale(0.95);
+  }
+  100% {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+  }
+}
+
+.animate-slide-up-modal {
+  animation: slideUpFade 0.5s cubic-bezier(0.16, 1, 0.3, 1) forwards;
+}
+
+@keyframes fadeInBackdrop {
+  0% { opacity: 0; }
+  100% { opacity: 1; }
+}
+
+.animate-fade-in-backdrop {
+  animation: fadeInBackdrop 0.3s ease-out forwards;
+}
+
+
+
+/* Custom Cursor */
+body {
+  cursor: url("data:image/svg+xml;charset=utf-8,%3Csvg%20width%3D%2224%22%20height%3D%2224%22%20viewBox%3D%220%200%2024%2024%22%20fill%3D%22none%22%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%3E%3Cpath%20d%3D%22M4%204L18%2010L11%2013L8%2020L4%204Z%22%20fill%3D%22%23FFCB47%22%20stroke%3D%22%230E0A1F%22%20stroke-width%3D%222%22%20stroke-linejoin%3D%22round%22%2F%3E%3C%2Fsvg%3E") 4 4, auto;
+}
+
+button, a, input, select, .cursor-pointer, [role='button'] {
+  cursor: url("data:image/svg+xml;charset=utf-8,%3Csvg%20width%3D%2224%22%20height%3D%2224%22%20viewBox%3D%220%200%2024%2024%22%20fill%3D%22none%22%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%3E%3Cpath%20d%3D%22M4%204L18%2010L11%2013L8%2020L4%204Z%22%20fill%3D%22%23FC4F49%22%20stroke%3D%22%230E0A1F%22%20stroke-width%3D%222%22%20stroke-linejoin%3D%22round%22%2F%3E%3C%2Fsvg%3E") 4 4, pointer;
 }

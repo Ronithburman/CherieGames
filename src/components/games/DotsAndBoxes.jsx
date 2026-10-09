@@ -1,9 +1,11 @@
 import React, { useState, useEffect, useMemo } from 'react';
+import LeaveButton from '../ui/LeaveButton';
 import Confetti from 'react-confetti';
-import { Heart, Sparkles, Trophy, RotateCcw } from 'lucide-react';
 import { audioSynth } from '../../utils/audio';
+import { gameAudio } from '../../utils/gameAudio';
+import { useRematch } from '../../hooks/useRematch';
+import GameOverlay from '../ui/GameOverlay';
 import './DotsAndBoxes.css';
-
 const GRID_SIZE = 5; // 5x5 boxes
 const DOTS_COUNT = 6; // 6x6 dots
 const SVG_SIZE = 500;
@@ -35,8 +37,20 @@ export default function DotsAndBoxes({
   const [winner, setWinner] = useState(null);
   const [isDraw, setIsDraw] = useState(false);
   const [gameStarted, setGameStarted] = useState(false);
-  const [rematchState, setRematchState] = useState(null); // null | 'requesting' | 'incoming'
   const [hoveredEdge, setHoveredEdge] = useState(null); // { type: 'h'|'v', r, c } | null
+  const [showInfo, setShowInfo] = useState(false);
+  const { rematchState, requestRematch, acceptRematch } = useRematch(socket, roomCode, () => {
+    const empty = createEmptyBoard();
+    setHEdges(empty.hEdges);
+    setVEdges(empty.vEdges);
+    setBoxes(empty.boxes);
+    setCurrentTurn('p1');
+    setLastMove(null);
+    setLastCompletedCount(0);
+    setWinner(null);
+    setIsDraw(false);
+    setGameStarted(false);
+  });
 
   const [windowDim, setWindowDim] = useState({
     width: typeof window !== 'undefined' ? window.innerWidth : 0,
@@ -95,28 +109,8 @@ export default function DotsAndBoxes({
       }
     };
 
-    const handleRematchRequested = () => {
-      setRematchState((prev) => (prev === 'requesting' ? 'requesting' : 'incoming'));
-    };
-
-    const handleRematchAccepted = () => {
-      const empty = createEmptyBoard();
-      setHEdges(empty.hEdges);
-      setVEdges(empty.vEdges);
-      setBoxes(empty.boxes);
-      setCurrentTurn('p1');
-      setLastMove(null);
-      setLastCompletedCount(0);
-      setWinner(null);
-      setIsDraw(false);
-      setGameStarted(false);
-      setRematchState(null);
-    };
-
     socket.on('game_state_update', handleGameStateUpdate);
     socket.on('game_ended', handleGameEnded);
-    socket.on('rematch_requested', handleRematchRequested);
-    socket.on('rematch_accepted', handleRematchAccepted);
 
     if (!gameStarted) {
       const empty = createEmptyBoard();
@@ -138,8 +132,6 @@ export default function DotsAndBoxes({
     return () => {
       socket.off('game_state_update', handleGameStateUpdate);
       socket.off('game_ended', handleGameEnded);
-      socket.off('rematch_requested', handleRematchRequested);
-      socket.off('rematch_accepted', handleRematchAccepted);
     };
   }, [socket, roomCode, gameStarted]);
 
@@ -293,7 +285,7 @@ export default function DotsAndBoxes({
   };
 
   const handleRequestRematch = () => {
-    setRematchState('requesting');
+    requestRematch();
     socket.emit('request_rematch', { code: roomCode });
   };
 
@@ -301,417 +293,240 @@ export default function DotsAndBoxes({
     socket.emit('request_rematch', { code: roomCode });
   };
 
-  const myPlayerColor = mySlot === 'p1' ? '#CF005A' : '#38BDF8';
-  const opponentColor = mySlot === 'p1' ? '#38BDF8' : '#CF005A';
-  const p1Color = '#CF005A';
-  const p2Color = '#38BDF8';
+  const p1Color = '#FF2E93'; // Hot Pink
+  const p2Color = '#0EA5E9'; // Electric Blue
 
   return (
-    <div className="flex min-h-dvh flex-col bg-dark-base text-white font-mono select-none">
-      {/* Confetti on winning */}
+    <div className="flex min-h-dvh w-full flex-col bg-[#6EE7B7] text-ink font-rubik relative overflow-hidden">
       {winner === mySlot && (
         <div className="fixed inset-0 pointer-events-none z-50">
-          <Confetti
-            width={windowDim.width}
-            height={windowDim.height}
-            recycle={false}
-            numberOfPieces={350}
-            gravity={0.18}
+          <Confetti 
+            width={windowDim.width} 
+            height={windowDim.height} 
+            recycle={false} 
+            numberOfPieces={400} 
+            gravity={0.15}
+            colors={['#FF2E93', '#0EA5E9', '#ffffff', '#141210']}
           />
         </div>
       )}
 
+      <GameOverlay 
+        winner={winner}
+        mySlot={mySlot}
+        myName={myName}
+        opponentName={opponentName}
+        isDraw={isDraw}
+        rematchState={rematchState}
+        onRequestRematch={requestRematch}
+        onAcceptRematch={acceptRematch}
+        onExit={onExit}
+      />
+
       {/* Header */}
-      <header className="bg-dark-panel border-b border-white/10 px-4 py-3 shrink-0">
-        <div className="flex items-center justify-between max-w-xl mx-auto">
-          <div className="flex items-center gap-2">
-            <span className="text-base">◻️</span>
-            <h2 className="text-sm font-semibold uppercase tracking-wider text-white">Dots &amp; Boxes</h2>
-            <span className="text-[10px] uppercase tracking-widest px-1.5 py-0.5 rounded bg-white/10 text-white/60">
-              5x5
-            </span>
-          </div>
-          <button
-            onClick={onExit}
-            className="text-xs text-white/60 hover:text-white transition-colors cursor-pointer"
-          >
-            ← Back to Lobby
-          </button>
-        </div>
+      <header className="flex justify-between items-center px-6 relative z-10 shrink-0 w-full pt-4 pb-2 mx-auto max-w-5xl">
+        <h2 className="font-black uppercase text-2xl tracking-tight text-ink">Dots & Boxes</h2>
+        <LeaveButton onClick={onExit} />
       </header>
 
-      {/* Main Game Screen */}
-      <main className="flex-1 flex flex-col items-center justify-between px-3 py-4 max-w-xl w-full mx-auto">
-        {/* Score & Turn Panel */}
-        <section className="w-full flex flex-col items-center gap-3">
-          {/* Players Score Cards */}
-          <div className="grid grid-cols-2 gap-3 w-full max-w-[420px]">
-            {/* Player 1 Card */}
-            <div
-              className={`flex items-center justify-between p-2.5 rounded-xl border transition-all ${
-                currentTurn === 'p1' && !isGameOver
-                  ? 'border-brand-pink bg-brand-pink/10 shadow-[0_0_12px_rgba(207,0,90,0.25)]'
-                  : 'border-white/10 bg-dark-panel'
-              }`}
-            >
-              <div className="flex items-center gap-2 min-w-0">
-                <div
-                  className="w-3.5 h-3.5 rounded-full flex items-center justify-center shrink-0"
-                  style={{ backgroundColor: p1Color }}
-                >
-                  <Heart size={9} className="text-white fill-white" />
-                </div>
-                <div className="truncate">
-                  <p className="text-xs font-semibold truncate text-white">
-                    {mySlot === 'p1' ? `${myName} (You)` : opponentName}
-                  </p>
-                  <p className="text-[10px] text-white/40 uppercase">P1 • Pink</p>
-                </div>
-              </div>
-              <div className="text-xl font-bold font-mono pl-2 shrink-0" style={{ color: p1Color }}>
-                {scores.p1}
-              </div>
-            </div>
-
-            {/* Player 2 Card */}
-            <div
-              className={`flex items-center justify-between p-2.5 rounded-xl border transition-all ${
-                currentTurn === 'p2' && !isGameOver
-                  ? 'border-brand-blue bg-brand-blue/10 shadow-[0_0_12px_rgba(162,171,115,0.25)]'
-                  : 'border-white/10 bg-dark-panel'
-              }`}
-            >
-              <div className="flex items-center gap-2 min-w-0">
-                <div
-                  className="w-3.5 h-3.5 rounded-full flex items-center justify-center shrink-0"
-                  style={{ backgroundColor: p2Color }}
-                >
-                  <Heart size={9} className="text-white fill-white" />
-                </div>
-                <div className="truncate">
-                  <p className="text-xs font-semibold truncate text-white">
-                    {mySlot === 'p2' ? `${myName} (You)` : opponentName}
-                  </p>
-                  <p className="text-[10px] text-white/40 uppercase">P2 • Blue</p>
-                </div>
-              </div>
-              <div className="text-xl font-bold font-mono pl-2 shrink-0" style={{ color: p2Color }}>
-                {scores.p2}
-              </div>
-            </div>
+      {/* Main game area */}
+      <main className="flex-1 w-full max-w-5xl mx-auto flex flex-col lg:flex-row items-center justify-center p-4 gap-8 lg:gap-12 relative z-10">
+        
+        {/* Player 2 (Top/Right in desktop) - ELECTRIC BLUE */}
+        <div className={`flex items-center gap-3 shrink-0 order-1 lg:order-3 z-20 px-4 py-2 rounded-full border-[3px] border-ink bg-cream text-ink shadow-[4px_4px_0_var(--ink)] transition-all duration-200 ease-out relative ${currentTurn === 'p2' && !isGameOver ? '-translate-y-2 shadow-[8px_8px_0_var(--ink)] border-[#0EA5E9]' : 'opacity-80 grayscale-[20%]'}`}>
+          <div className="flex items-center justify-center w-8 h-8 rounded-full border-2 border-ink bg-[#0EA5E9] text-white font-black text-lg">
+             {scores.p2}
           </div>
-
-          {/* Turn & Status Message */}
-          <div className="min-h-[44px] flex flex-col items-center justify-center text-center">
-            {isGameOver ? (
-              <div className="flex flex-col items-center animate-in fade-in">
-                <h3
-                  className="font-spicy text-3xl font-bold tracking-wide"
-                  style={{
-                    color: isDraw ? '#EFE7DB' : winner === mySlot ? '#D6F24C' : '#CF005A',
-                  }}
-                >
-                  {isDraw ? 'Game Tied!' : winner === mySlot ? 'You Won! 🎉' : `${opponentName} Won!`}
-                </h3>
-                <p className="text-xs text-white/60">
-                  {isDraw
-                    ? `Equal boxes claimed (${scores.p1} - ${scores.p2})`
-                    : `${winner === mySlot ? myName : opponentName} claimed ${
-                        winner === 'p1' ? scores.p1 : scores.p2
-                      } boxes!`}
-                </p>
-              </div>
-            ) : (
-              <div className="flex flex-col items-center gap-1">
-                <div className="flex items-center gap-2">
-                  <span
-                    className={`inline-block h-2 w-2 rounded-full ${
-                      isMyTurn ? 'bg-dark-accent animate-ping' : 'bg-white/30'
-                    }`}
-                  />
-                  <p className="text-xs uppercase tracking-wider font-semibold text-white/80">
-                    {isMyTurn ? 'Your Turn' : `${opponentName}'s Turn`}
-                  </p>
-                </div>
-
-                {/* Extra turn indicator */}
-                {lastCompletedCount > 0 && (
-                  <div className="flex items-center gap-1.5 px-2.5 py-0.5 rounded-full bg-dark-accent/20 border border-dark-accent/40 text-dark-accent text-[11px] font-semibold extra-turn-anim">
-                    <Sparkles size={12} />
-                    <span>
-                      {isMyTurn
-                        ? `Extra turn! You completed ${lastCompletedCount} box${lastCompletedCount > 1 ? 'es' : ''}!`
-                        : `${opponentName} completed a box & gets an extra turn!`}
-                    </span>
-                  </div>
-                )}
-              </div>
-            )}
-          </div>
-        </section>
+          <span className="font-black uppercase text-sm pr-2">{mySlot === 'p2' ? myName : opponentName}</span>
+          
+          {/* Turn Sticker for P2 */}
+          {currentTurn === 'p2' && !isGameOver && (
+            <div className="absolute -top-3 -right-2 bg-yellow text-ink font-black text-[10px] uppercase px-2 py-0.5 border-2 border-ink shadow-[2px_2px_0_var(--ink)] rotate-[8deg] z-10">
+              {mySlot === 'p2' ? 'YOUR TURN' : 'TURN'}
+            </div>
+          )}
+        </div>
 
         {/* Board Container */}
-        <div className="w-full flex items-center justify-center my-auto py-2">
-          <div className="relative w-full max-w-[390px] aspect-square rounded-2xl bg-[#1c1917] p-2 sm:p-3 border-2 border-white/10 shadow-[4px_4px_0px_0px_rgba(0,0,0,0.6)]">
-            <svg
-              viewBox={`0 0 ${SVG_SIZE} ${SVG_SIZE}`}
-              className="w-full h-full touch-none select-none overflow-visible"
-            >
-              {/* Background grid helper lines (subtle dotted guides) */}
-              {Array.from({ length: GRID_SIZE }).map((_, r) =>
-                Array.from({ length: GRID_SIZE }).map((_, c) => {
-                  const x = getDotX(c);
-                  const y = getDotY(r);
-                  return (
+        <div className="order-2 relative z-10 w-full max-w-[460px] mx-auto bg-cream border-[4px] border-ink p-4 sm:p-6 rounded-xl shadow-[12px_12px_0_var(--ink)]">
+          <svg viewBox={`0 0 ${SVG_SIZE} ${SVG_SIZE}`} className="w-full h-auto touch-none select-none overflow-visible">
+            
+            {/* Captured Boxes Backgrounds */}
+            {boxes.map((row, r) =>
+              row.map((owner, c) => {
+                if (!owner) return null;
+                const x = getDotX(c);
+                const y = getDotY(r);
+                const isP1 = owner === 'p1';
+                const fillColor = isP1 ? p1Color : p2Color;
+
+                return (
+                  <g key={`boxbg-${r}-${c}`}>
                     <rect
-                      key={`bg-cell-${r}-${c}`}
-                      x={x}
-                      y={y}
-                      width={STEP}
-                      height={STEP}
-                      fill="none"
-                      stroke="rgba(255, 255, 255, 0.03)"
-                      strokeWidth={1}
-                      strokeDasharray="2 4"
+                      x={x + 6}
+                      y={y + 6}
+                      width={STEP - 12}
+                      height={STEP - 12}
+                      rx={8}
+                      fill={fillColor}
+                      stroke="var(--ink)"
+                      strokeWidth={4}
                     />
-                  );
-                })
-              )}
+                  </g>
+                );
+              })
+            )}
 
-              {/* Box Claims (Under lines & dots) */}
-              {boxes.map((row, r) =>
-                row.map((boxOwner, c) => {
-                  if (!boxOwner) return null;
-                  const x = getDotX(c);
-                  const y = getDotY(r);
-                  const isP1 = boxOwner === 'p1';
-                  const fillColor = isP1 ? p1Color : p2Color;
+            {/* Horizontal Edges */}
+            {hEdges.map((row, r) =>
+              row.map((edgeOwner, c) => {
+                const x1 = getDotX(c);
+                const x2 = getDotX(c + 1);
+                const y = getDotY(r);
+                const isDrawn = edgeOwner !== null;
+                const isHovered = hoveredEdge && hoveredEdge.type === 'h' && hoveredEdge.r === r && hoveredEdge.c === c;
 
-                  return (
-                    <g key={`box-${r}-${c}`} className="heart-pop">
-                      {/* Box Background Tint */}
-                      <rect
-                        x={x + 3}
-                        y={y + 3}
-                        width={STEP - 6}
-                        height={STEP - 6}
-                        rx={8}
-                        fill={isP1 ? 'rgba(207, 0, 90, 0.18)' : 'rgba(162, 171, 115, 0.18)'}
-                      />
-                      {/* Heart Icon centered in box */}
-                      <g
-                        transform={`translate(${x + STEP / 2}, ${y + STEP / 2})`}
-                        style={{ filter: `drop-shadow(0 2px 4px rgba(0, 0, 0, 0.4))` }}
-                      >
-                        <path
-                          d="M12 21.35l-1.45-1.32C5.4 15.36 2 12.28 2 8.5 2 5.42 4.42 3 7.5 3c1.74 0 3.41.81 4.5 2.09C13.09 3.81 14.76 3 16.5 3 19.58 3 22 5.42 22 8.5c0 3.78-3.4 6.86-8.55 11.54L12 21.35z"
-                          fill={fillColor}
-                          transform="translate(-16, -15) scale(1.35)"
-                        />
-                      </g>
-                    </g>
-                  );
-                })
-              )}
+                const strokeColor = isDrawn ? (edgeOwner === 'p1' ? p1Color : p2Color) : 'var(--ink)';
 
-              {/* Horizontal Edges */}
-              {hEdges.map((row, r) =>
-                row.map((edgeOwner, c) => {
-                  const x1 = getDotX(c);
-                  const x2 = getDotX(c + 1);
-                  const y = getDotY(r);
-                  const isDrawn = edgeOwner !== null;
-                  const isLast =
-                    lastMove && lastMove.type === 'h' && lastMove.r === r && lastMove.c === c;
-                  const isHovered =
-                    hoveredEdge && hoveredEdge.type === 'h' && hoveredEdge.r === r && hoveredEdge.c === c;
-
-                  const strokeColor = isDrawn
-                    ? edgeOwner === 'p1'
-                      ? p1Color
-                      : p2Color
-                    : isHovered && isMyTurn && !isGameOver
-                    ? mySlot === 'p1'
-                      ? 'rgba(207, 0, 90, 0.5)'
-                      : 'rgba(162, 171, 115, 0.5)'
-                    : 'rgba(255, 255, 255, 0.08)';
-
-                  return (
-                    <g key={`hedge-${r}-${c}`}>
-                      {/* Visual Line */}
+                return (
+                  <g key={`hedge-${r}-${c}`}>
+                    <line
+                      x1={x1}
+                      y1={y}
+                      x2={x2}
+                      y2={y}
+                      stroke={strokeColor}
+                      strokeWidth={isDrawn ? 8 : (isHovered ? 4 : 0)}
+                      strokeLinecap="round"
+                      strokeDasharray={isDrawn ? undefined : '4 6'}
+                      opacity={isDrawn ? 1 : (isHovered ? 0.3 : 0)}
+                    />
+                    {!isDrawn && !isGameOver && (
                       <line
                         x1={x1}
                         y1={y}
                         x2={x2}
                         y2={y}
-                        stroke={strokeColor}
-                        strokeWidth={isDrawn ? 5.5 : isHovered ? 4 : 2}
+                        stroke="transparent"
+                        strokeWidth={34}
                         strokeLinecap="round"
-                        strokeDasharray={isDrawn ? undefined : '2 5'}
-                        className={isLast ? 'last-move-line' : ''}
+                        className={isMyTurn ? 'cursor-pointer' : 'cursor-default'}
+                        onMouseEnter={() => setHoveredEdge({ type: 'h', r, c })}
+                        onMouseLeave={() => setHoveredEdge(null)}
+                        onClick={() => handleEdgeClick('h', r, c)}
                       />
+                    )}
+                  </g>
+                );
+              })
+            )}
 
-                      {/* Generous Invisible Touch Target (34px tall hit area) */}
-                      {!isDrawn && !isGameOver && (
-                        <line
-                          x1={x1}
-                          y1={y}
-                          x2={x2}
-                          y2={y}
-                          stroke="transparent"
-                          strokeWidth={34}
-                          strokeLinecap="round"
-                          className={isMyTurn ? 'cursor-pointer' : 'cursor-default'}
-                          onMouseEnter={() => setHoveredEdge({ type: 'h', r, c })}
-                          onMouseLeave={() => setHoveredEdge(null)}
-                          onClick={() => handleEdgeClick('h', r, c)}
-                        />
-                      )}
-                    </g>
-                  );
-                })
-              )}
+            {/* Vertical Edges */}
+            {vEdges.map((row, r) =>
+              row.map((edgeOwner, c) => {
+                const x = getDotX(c);
+                const y1 = getDotY(r);
+                const y2 = getDotY(r + 1);
+                const isDrawn = edgeOwner !== null;
+                const isHovered = hoveredEdge && hoveredEdge.type === 'v' && hoveredEdge.r === r && hoveredEdge.c === c;
 
-              {/* Vertical Edges */}
-              {vEdges.map((row, r) =>
-                row.map((edgeOwner, c) => {
-                  const x = getDotX(c);
-                  const y1 = getDotY(r);
-                  const y2 = getDotY(r + 1);
-                  const isDrawn = edgeOwner !== null;
-                  const isLast =
-                    lastMove && lastMove.type === 'v' && lastMove.r === r && lastMove.c === c;
-                  const isHovered =
-                    hoveredEdge && hoveredEdge.type === 'v' && hoveredEdge.r === r && hoveredEdge.c === c;
+                const strokeColor = isDrawn ? (edgeOwner === 'p1' ? p1Color : p2Color) : 'var(--ink)';
 
-                  const strokeColor = isDrawn
-                    ? edgeOwner === 'p1'
-                      ? p1Color
-                      : p2Color
-                    : isHovered && isMyTurn && !isGameOver
-                    ? mySlot === 'p1'
-                      ? 'rgba(207, 0, 90, 0.5)'
-                      : 'rgba(162, 171, 115, 0.5)'
-                    : 'rgba(255, 255, 255, 0.08)';
-
-                  return (
-                    <g key={`vedge-${r}-${c}`}>
-                      {/* Visual Line */}
+                return (
+                  <g key={`vedge-${r}-${c}`}>
+                    <line
+                      x1={x}
+                      y1={y1}
+                      x2={x}
+                      y2={y2}
+                      stroke={strokeColor}
+                      strokeWidth={isDrawn ? 8 : (isHovered ? 4 : 0)}
+                      strokeLinecap="round"
+                      strokeDasharray={isDrawn ? undefined : '4 6'}
+                      opacity={isDrawn ? 1 : (isHovered ? 0.3 : 0)}
+                    />
+                    {!isDrawn && !isGameOver && (
                       <line
                         x1={x}
                         y1={y1}
                         x2={x}
                         y2={y2}
-                        stroke={strokeColor}
-                        strokeWidth={isDrawn ? 5.5 : isHovered ? 4 : 2}
+                        stroke="transparent"
+                        strokeWidth={34}
                         strokeLinecap="round"
-                        strokeDasharray={isDrawn ? undefined : '2 5'}
-                        className={isLast ? 'last-move-line' : ''}
+                        className={isMyTurn ? 'cursor-pointer' : 'cursor-default'}
+                        onMouseEnter={() => setHoveredEdge({ type: 'v', r, c })}
+                        onMouseLeave={() => setHoveredEdge(null)}
+                        onClick={() => handleEdgeClick('v', r, c)}
                       />
+                    )}
+                  </g>
+                );
+              })
+            )}
 
-                      {/* Generous Invisible Touch Target (34px wide hit area) */}
-                      {!isDrawn && !isGameOver && (
-                        <line
-                          x1={x}
-                          y1={y1}
-                          x2={x}
-                          y2={y2}
-                          stroke="transparent"
-                          strokeWidth={34}
-                          strokeLinecap="round"
-                          className={isMyTurn ? 'cursor-pointer' : 'cursor-default'}
-                          onMouseEnter={() => setHoveredEdge({ type: 'v', r, c })}
-                          onMouseLeave={() => setHoveredEdge(null)}
-                          onClick={() => handleEdgeClick('v', r, c)}
-                        />
-                      )}
-                    </g>
-                  );
-                })
-              )}
-
-              {/* Dots on top of lines (6x6) */}
-              {Array.from({ length: DOTS_COUNT }).map((_, r) =>
-                Array.from({ length: DOTS_COUNT }).map((_, c) => {
-                  const x = getDotX(c);
-                  const y = getDotY(r);
-                  return (
-                    <g key={`dot-${r}-${c}`}>
-                      <circle
-                        cx={x}
-                        cy={y}
-                        r={5.5}
-                        fill="#EFE7DB"
-                        stroke="#141210"
-                        strokeWidth={2}
-                      />
-                      <circle cx={x} cy={y} r={1.5} fill="#141210" opacity={0.4} />
-                    </g>
-                  );
-                })
-              )}
-            </svg>
-          </div>
+            {/* Dots */}
+            {Array.from({ length: DOTS_COUNT }).map((_, r) =>
+              Array.from({ length: DOTS_COUNT }).map((_, c) => {
+                const x = getDotX(c);
+                const y = getDotY(r);
+                return (
+                  <circle
+                    key={`dot-${r}-${c}`}
+                    cx={x}
+                    cy={y}
+                    r={6}
+                    fill="var(--ink)"
+                  />
+                );
+              })
+            )}
+          </svg>
         </div>
 
-        {/* Rematch Controls & Footer Instructions */}
-        <section className="w-full flex flex-col items-center gap-3 pt-2">
-          {isGameOver ? (
-            <div className="flex flex-col items-center gap-2.5 w-full max-w-xs animate-in fade-in">
-              {rematchState === null && (
-                <button
-                  onClick={handleRequestRematch}
-                  className="w-full py-3 px-4 rounded-xl bg-brand-pink hover:bg-brand-pink/90 text-white font-semibold text-xs uppercase tracking-wider transition-all shadow-[3px_3px_0px_0px_rgba(0,0,0,0.5)] active:translate-x-0.5 active:translate-y-0.5 cursor-pointer flex items-center justify-center gap-2"
-                >
-                  <RotateCcw size={14} />
-                  <span>Request Rematch</span>
-                </button>
-              )}
-
-              {rematchState === 'requesting' && (
-                <div className="flex items-center gap-2 text-xs text-white/70 animate-pulse py-2">
-                  <RotateCcw size={14} className="animate-spin" />
-                  <span>Waiting for {opponentName} to accept...</span>
-                </div>
-              )}
-
-              {rematchState === 'incoming' && (
-                <div className="flex flex-col items-center gap-2 w-full">
-                  <p className="text-xs font-semibold text-dark-accent">
-                    {opponentName} requested a rematch!
-                  </p>
-                  <button
-                    onClick={handleAcceptRematch}
-                    className="w-full py-3 px-4 rounded-xl bg-dark-accent hover:bg-dark-accent/90 text-dark-base font-bold text-xs uppercase tracking-wider transition-all shadow-[3px_3px_0px_0px_rgba(0,0,0,0.5)] active:translate-x-0.5 active:translate-y-0.5 cursor-pointer"
-                  >
-                    Accept Rematch ✓
-                  </button>
-                </div>
-              )}
+        {/* Player 1 (Bottom/Left in desktop) - HOT PINK */}
+        <div className={`flex items-center gap-3 shrink-0 order-3 lg:order-1 z-20 px-4 py-2 mt-6 lg:mt-8 rounded-full border-[3px] border-ink bg-cream text-ink shadow-[4px_4px_0_var(--ink)] transition-all duration-200 ease-out relative ${currentTurn === 'p1' && !isGameOver ? '-translate-y-2 shadow-[8px_8px_0_var(--ink)] border-[#FF2E93]' : 'opacity-80 grayscale-[20%]'}`}>
+          <div className="flex items-center justify-center w-8 h-8 rounded-full border-2 border-ink bg-[#FF2E93] text-white font-black text-lg">
+             {scores.p1}
+          </div>
+          <span className="font-black uppercase text-sm pr-2">{mySlot === 'p1' ? myName : opponentName}</span>
+          
+          {/* Turn Sticker for P1 */}
+          {currentTurn === 'p1' && !isGameOver && (
+            <div className="absolute -top-3 -right-2 bg-yellow text-ink font-black text-[10px] uppercase px-2 py-0.5 border-2 border-ink shadow-[2px_2px_0_var(--ink)] rotate-[8deg] z-10">
+              {mySlot === 'p1' ? 'YOUR TURN' : 'TURN'}
             </div>
-          ) : (
-            <p className="text-[11px] text-white/40 text-center max-w-xs">
-              Tap any line between two dots. Complete the 4th side of a box to claim it with your heart and get an extra turn!
-            </p>
           )}
-        </section>
+        </div>
       </main>
 
-      {/* Footer Identity Bar */}
-      <footer className="flex h-11 items-center justify-between px-4 bg-dark-panel border-t border-white/10 shrink-0 text-xs text-white/50">
-        <span className="flex items-center gap-1.5">
-          <span
-            className="inline-block w-2.5 h-2.5 rounded-full"
-            style={{ backgroundColor: myPlayerColor }}
-          />
-          <span>
-            You: <strong className="text-white font-medium">{myName}</strong> ({mySlot.toUpperCase()})
-          </span>
-        </span>
-        <span className="flex items-center gap-1.5 text-white/40">
-          <span>{scores.total}/25 claimed</span>
-        </span>
-      </footer>
+      {/* Info Button - Bottom Left */}
+      <button
+        onClick={() => setShowInfo(true)}
+        className="fixed bottom-6 left-6 z-50 w-12 h-12 rounded-full bg-yellow border-[3px] border-ink flex items-center justify-center shadow-[4px_4px_0_var(--ink)] active:translate-x-[2px] active:translate-y-[2px] active:shadow-[1px_1px_0_var(--ink)] transition-all cursor-pointer"
+        aria-label="How to play"
+      >
+        <span className="font-black text-2xl text-ink">?</span>
+      </button>
+
+      {/* Info Modal */}
+      {showInfo && (
+        <div className="fixed inset-0 z-[60] flex items-center justify-center bg-ink/50 backdrop-blur-sm p-4">
+          <div className="bg-cream border-[4px] border-ink p-6 rounded-xl shadow-[8px_8px_0_var(--ink)] max-w-sm w-full relative">
+            <button 
+              onClick={() => setShowInfo(false)}
+              className="absolute -top-4 -right-4 w-10 h-10 bg-brand-pink border-[3px] border-ink rounded-full flex items-center justify-center text-white font-black hover:bg-red-500 shadow-[2px_2px_0_var(--ink)] active:translate-x-[1px] active:translate-y-[1px] active:shadow-none cursor-pointer"
+              aria-label="Close"
+            >
+              X
+            </button>
+            <h3 className="font-black text-xl uppercase mb-3 text-ink">How to Play</h3>
+            <p className="text-sm font-medium text-ink/80 leading-relaxed">
+              Tap any line between two dots to draw an edge. Complete the 4th side of a box to claim it with your color. When you claim a box, you get an extra turn! Claim the most boxes to win.
+            </p>
+          </div>
+        </div>
+      )}
     </div>
   );
 }

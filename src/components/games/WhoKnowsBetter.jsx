@@ -1,5 +1,7 @@
 import React, { useState, useEffect, useMemo, useRef, useCallback } from 'react';
+import LeaveButton from '../ui/LeaveButton';
 import Confetti from 'react-confetti';
+import { motion, AnimatePresence } from 'framer-motion';
 import {
   RotateCcw,
   Check,
@@ -8,6 +10,8 @@ import {
   ArrowRight,
   Target,
   UserCheck,
+  Info,
+  X,
 } from 'lucide-react';
 import { audioSynth } from '../../utils/audio';
 import { CATEGORIES, QUESTIONS } from '../../data/whoKnowsBetterQuestions';
@@ -91,6 +95,8 @@ export default function WhoKnowsBetter({
 
   // Guard against rapid duplicate clicks
   const [isAdvancing, setIsAdvancing] = useState(false);
+  
+  const [showInfoModal, setShowInfoModal] = useState(false);
 
   // Window dimensions for Confetti
   const [windowDim, setWindowDim] = useState({
@@ -378,522 +384,639 @@ export default function WhoKnowsBetter({
     emoji: '🎯',
   };
 
-  // ─── Render: Setup Stage ──────────────────────────────────────────────────
-  if (stage === 'setup') {
-    return (
-      <div className="flex min-h-dvh flex-col bg-dark-base text-white font-mono select-none px-4 py-6">
-        <div className="w-full max-w-md mx-auto my-auto flex flex-col gap-6">
-          {/* Header */}
-          <div className="text-center space-y-2">
-            <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-brand-pink/15 text-brand-pink border border-brand-pink/30 text-xs font-semibold tracking-wider uppercase">
-              <Target size={14} />
-              Couples Prediction Game
-            </div>
-            <h1 className="text-2xl sm:text-3xl font-bold tracking-tight text-white">
-              Who Knows Who Better? <span className="text-brand-pink">🎯</span>
-            </h1>
-            <p className="text-xs sm:text-sm text-white/60 max-w-xs mx-auto leading-relaxed">
-              Secretly answer about yourself while your partner predicts your choice. Reveal
-              together to see how well you truly know each other!
-            </p>
-          </div>
-
-          {/* Category Selection */}
-          <div className="rounded-xl border border-white/10 bg-dark-panel p-4 space-y-3 shadow-lg">
-            <div className="flex items-center justify-between">
-              <span className="text-xs uppercase tracking-wider text-white/70 font-semibold">
-                Categories to Include
-              </span>
-              <span className="text-[11px] text-brand-pink font-medium flex items-center gap-1.5">
-                <span className="inline-block w-1.5 h-1.5 rounded-full bg-brand-pink animate-pulse" />
-                <span>Synced with {opponentName}</span>
-              </span>
-            </div>
-
-            <div className="grid grid-cols-1 gap-2.5">
-              {CATEGORIES.map((cat) => {
-                const isSelected = selectedCategories.includes(cat.id);
-                return (
-                  <button
-                    key={cat.id}
-                    type="button"
-                    onClick={() => handleToggleCategory(cat.id)}
-                    className={`flex items-center justify-between p-3 rounded-lg border text-left transition-all cursor-pointer ${
-                      isSelected
-                        ? 'border-brand-pink bg-brand-pink/10 text-white shadow-sm'
-                        : 'border-white/10 bg-dark-base/60 text-white/50 hover:border-white/20'
-                    }`}
-                  >
-                    <div className="flex items-center gap-3">
-                      <span className="text-xl">{cat.emoji}</span>
-                      <div>
-                        <div className="text-xs font-semibold text-white">{cat.label}</div>
-                        <div className="text-[10px] text-white/50 mt-0.5">{cat.description}</div>
-                      </div>
-                    </div>
-                    <div
-                      className={`h-5 w-5 rounded flex items-center justify-center border transition-colors ${
-                        isSelected
-                          ? 'border-brand-pink bg-brand-pink text-white'
-                          : 'border-white/20 bg-transparent'
-                      }`}
-                    >
-                      {isSelected && <Check size={12} strokeWidth={3} />}
-                    </div>
-                  </button>
-                );
-              })}
-            </div>
-          </div>
-
-          {/* Round Length Selection */}
-          <div className="rounded-xl border border-white/10 bg-dark-panel p-4 space-y-3 shadow-lg">
-            <span className="text-xs uppercase tracking-wider text-white/70 font-semibold">
-              Session Length
-            </span>
-            <div className="grid grid-cols-3 gap-2">
-              {[
-                { label: '10 Qs', val: 10, sub: 'Quick' },
-                { label: '20 Qs', val: 20, sub: 'Standard' },
-                { label: 'Endless', val: 'endless', sub: 'No limit' },
-              ].map((opt) => (
-                <button
-                  key={String(opt.val)}
-                  type="button"
-                  onClick={() => handleChangeRoundLimit(opt.val)}
-                  className={`flex flex-col items-center justify-center p-2.5 rounded-lg border text-center transition-all cursor-pointer ${
-                    roundLimit === opt.val
-                      ? 'border-brand-pink bg-brand-pink/15 text-white shadow-sm'
-                      : 'border-white/10 bg-dark-base/60 text-white/50 hover:border-white/20'
-                  }`}
-                >
-                  <span className="text-xs font-bold text-white">{opt.label}</span>
-                  <span className="text-[10px] text-white/40 mt-0.5">{opt.sub}</span>
-                </button>
-              ))}
-            </div>
-          </div>
-
-          {/* Actions */}
-          <div className="flex flex-col gap-2.5">
-            <button
-              onClick={handleStartSession}
-              className="w-full py-3.5 px-4 rounded-xl bg-brand-pink hover:bg-brand-pink/90 text-white font-semibold text-sm transition-all uppercase tracking-wider flex items-center justify-center gap-2 cursor-pointer shadow-lg active:scale-98"
-            >
-              <span>Start Game</span>
-              <ArrowRight size={16} />
-            </button>
-            <button
-              onClick={onExit}
-              className="w-full py-2.5 px-4 text-xs text-white/50 hover:text-white transition-colors text-center"
-            >
-              ← Back to Lobby
-            </button>
-          </div>
-        </div>
-      </div>
-    );
-  }
-
-  // ─── Render: Session Ended Summary Stage ─────────────────────────────────
-  if (stage === 'ended') {
-    const totalAnswered = scores.totalAnswered || history.length || 0;
-    const totalCorrect = (scores.p1GuessesCorrect || 0) + (scores.p2GuessesCorrect || 0);
-    const combinedPercentage =
-      totalAnswered > 0 ? Math.round((totalCorrect / totalAnswered) * 100) : 0;
-
-    let verdict = 'You two are deeply in sync!';
-    let verdictEmoji = '✨';
-    if (combinedPercentage >= 85) {
-      verdict = 'Telepathic Connection! You practically share one brain!';
-      verdictEmoji = '🌟';
-    } else if (combinedPercentage >= 65) {
-      verdict = 'Deeply in Tune! You understand each other’s inner world!';
-      verdictEmoji = '💖';
-    } else if (combinedPercentage >= 45) {
-      verdict = 'Exciting Discoveries! Still learning new surprises about each other!';
-      verdictEmoji = '🔥';
-    } else {
-      verdict = 'Keeping the Mystery Alive! Endless things to talk and laugh about!';
-      verdictEmoji = '🥂';
-    }
-
-    // Individual breakdown
-    const myGuessesCount = history.filter((h) => h.guesserSlot === mySlot).length;
-    const myCorrect =
-      mySlot === 'p1' ? scores.p1GuessesCorrect || 0 : scores.p2GuessesCorrect || 0;
-    const myAccuracy = myGuessesCount > 0 ? Math.round((myCorrect / myGuessesCount) * 100) : 0;
-
-    const oppSlot = mySlot === 'p1' ? 'p2' : 'p1';
-    const oppGuessesCount = history.filter((h) => h.guesserSlot === oppSlot).length;
-    const oppCorrect =
-      oppSlot === 'p1' ? scores.p1GuessesCorrect || 0 : scores.p2GuessesCorrect || 0;
-    const oppAccuracy =
-      oppGuessesCount > 0 ? Math.round((oppCorrect / oppGuessesCount) * 100) : 0;
-
-    return (
-      <div className="flex min-h-dvh flex-col bg-dark-base text-white font-mono select-none px-4 py-6 justify-center items-center">
-        {showConfetti && (
-          <Confetti
-            width={windowDim.width}
-            height={windowDim.height}
-            recycle={false}
-            numberOfPieces={160}
-          />
-        )}
-        <div className="w-full max-w-sm rounded-2xl border border-white/10 bg-dark-panel p-6 text-center space-y-6 shadow-2xl wkw-reveal-pop">
-          <div className="flex h-16 w-16 mx-auto items-center justify-center rounded-full bg-brand-pink/15 text-3xl">
-            {verdictEmoji}
-          </div>
-
-          <div className="space-y-1.5">
-            <h2 className="text-xl font-bold text-white">Session Complete!</h2>
-            <p className="text-xs text-white/70 leading-relaxed px-2">{verdict}</p>
-          </div>
-
-          {/* Overall Score display */}
-          <div className="rounded-xl border border-white/10 bg-dark-base p-4 space-y-2">
-            <div className="text-4xl font-bold text-brand-pink tracking-tight">
-              {combinedPercentage}%
-            </div>
-            <div className="text-xs text-white/70 font-semibold tracking-wide">
-              {totalCorrect} of {totalAnswered} Predictions Correct 🎯
-            </div>
-            <div className="w-full bg-white/10 h-2 rounded-full overflow-hidden mt-2">
-              <div
-                className="bg-brand-pink h-full rounded-full transition-all duration-700"
-                style={{ width: `${combinedPercentage}%` }}
-              />
-            </div>
-          </div>
-
-          {/* Individual accuracy breakdown cards */}
-          <div className="grid grid-cols-2 gap-2 text-left">
-            <div className="rounded-xl border border-white/10 bg-dark-base p-3 space-y-1">
-              <div className="text-[11px] text-white/50 truncate font-semibold">You Guessed</div>
-              <div className="text-lg font-bold text-brand-blue">
-                {myCorrect}/{myGuessesCount}
-              </div>
-              <div className="text-[10px] text-white/40">{myAccuracy}% accuracy</div>
-            </div>
-
-            <div className="rounded-xl border border-white/10 bg-dark-base p-3 space-y-1">
-              <div className="text-[11px] text-white/50 truncate font-semibold">
-                {opponentName} Guessed
-              </div>
-              <div className="text-lg font-bold text-brand-pink">
-                {oppCorrect}/{oppGuessesCount}
-              </div>
-              <div className="text-[10px] text-white/40">{oppAccuracy}% accuracy</div>
-            </div>
-          </div>
-
-          <div className="flex flex-col gap-2.5 pt-2">
-            <button
-              onClick={handleStartSession}
-              className="w-full py-3 px-4 rounded-xl bg-brand-pink hover:bg-brand-pink/90 text-white font-semibold text-xs transition-all uppercase tracking-wider flex items-center justify-center gap-2 cursor-pointer shadow-md"
-            >
-              <RotateCcw size={14} />
-              <span>Play Another Round</span>
-            </button>
-            <button
-              onClick={handleReturnToSetup}
-              className="w-full py-3 px-4 rounded-xl border border-white/15 bg-dark-base hover:bg-white/5 text-white/80 font-semibold text-xs transition-colors uppercase tracking-wider cursor-pointer"
-            >
-              Change Categories & Length
-            </button>
-            <button
-              onClick={onExit}
-              className="py-2 text-xs text-white/50 hover:text-white transition-colors"
-            >
-              ← Back to Lobby
-            </button>
-          </div>
-        </div>
-      </div>
-    );
-  }
-
-  // ─── Render: In-Game (Playing & Revealed) ─────────────────────────────────
+  // ─── Unified Render ───────────────────────────────────────────────────────
   const isRevealed = stage === 'revealed';
   const isCorrect = isRevealed && Boolean(revealedResult?.correct);
-
-  // Option labels A, B, C, D
   const optionLabels = ['A', 'B', 'C', 'D'];
 
+  // Session Ended Calculations
+  const totalAnswered = scores.totalAnswered || history.length || 0;
+  const totalCorrect = (scores.p1GuessesCorrect || 0) + (scores.p2GuessesCorrect || 0);
+  const combinedPercentage = totalAnswered > 0 ? Math.round((totalCorrect / totalAnswered) * 100) : 0;
+
+  const myGuessesCount = history.filter((h) => h.guesserSlot === mySlot).length;
+  const myCorrect = mySlot === 'p1' ? scores.p1GuessesCorrect || 0 : scores.p2GuessesCorrect || 0;
+  const myAccuracy = myGuessesCount > 0 ? Math.round((myCorrect / myGuessesCount) * 100) : 0;
+
+  const oppSlot = mySlot === 'p1' ? 'p2' : 'p1';
+  const oppGuessesCount = history.filter((h) => h.guesserSlot === oppSlot).length;
+  const oppCorrect = oppSlot === 'p1' ? scores.p1GuessesCorrect || 0 : scores.p2GuessesCorrect || 0;
+  const oppAccuracy = oppGuessesCount > 0 ? Math.round((oppCorrect / oppGuessesCount) * 100) : 0;
+
   return (
-    <div className="flex min-h-dvh flex-col bg-dark-base text-white font-mono select-none">
-      {/* Celebration confetti on correct guess */}
-      {showConfetti && isCorrect && (
-        <Confetti
-          width={windowDim.width}
-          height={windowDim.height}
-          recycle={false}
-          numberOfPieces={65}
-        />
-      )}
+    <div className="flex min-h-dvh flex-col bg-[#7DF9FF] text-ink font-rubik select-none relative overflow-x-hidden">
+      {/* Background Grid Pattern Overlay */}
+      <div className="absolute inset-0 z-0 opacity-40 pointer-events-none" style={{ backgroundImage: 'var(--grid-pattern)' }}></div>
+      
+      {/* Celebration confetti on correct guess or game end */}
+      <AnimatePresence>
+        {((showConfetti && isCorrect) || (showConfetti && stage === 'ended')) && (
+          <motion.div 
+            initial={{ opacity: 0 }}
+            animate={{ opacity: 1 }}
+            exit={{ opacity: 0 }}
+            className="fixed inset-0 z-50 pointer-events-none"
+          >
+            <Confetti
+              width={windowDim.width}
+              height={windowDim.height}
+              recycle={false}
+              numberOfPieces={stage === 'ended' ? 250 : 80}
+              gravity={0.15}
+            />
+          </motion.div>
+        )}
+      </AnimatePresence>
 
-      {/* Top Navigation Bar */}
-      <header className="border-b border-white/10 bg-dark-panel px-4 py-3 sticky top-0 z-20">
-        <div className="max-w-md mx-auto flex items-center justify-between">
-          <div className="flex items-center gap-2">
-            <span className="text-xs uppercase tracking-wider text-white/50 font-semibold">
-              {roundLimit === 'endless'
-                ? `Q ${roundIndex + 1}`
-                : `Q ${roundIndex + 1} / ${roundLimit}`}
-            </span>
-            <span className="text-white/30">·</span>
-            {/* Running Score Pill */}
-            <div className="flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-brand-pink/15 border border-brand-pink/30 text-xs text-brand-pink font-semibold">
-              <Target size={12} />
-              <span>
-                {(scores.p1GuessesCorrect || 0) + (scores.p2GuessesCorrect || 0)}/
-                {scores.totalAnswered || 0} correct
-              </span>
-            </div>
-          </div>
+      {/* Info Button */}
+      <motion.button
+        whileHover={{ scale: 1.05, x: -2, y: -2, boxShadow: '6px 6px 0 var(--ink)' }}
+        whileTap={{ scale: 0.95, x: 2, y: 2, boxShadow: '0px 0px 0 var(--ink)' }}
+        onClick={() => setShowInfoModal(true)}
+        className="absolute bottom-4 left-4 w-12 h-12 bg-yellow border-[3px] border-ink rounded-full flex items-center justify-center shadow-[4px_4px_0_var(--ink)] z-40 cursor-pointer transition-colors"
+        aria-label="How to play"
+      >
+        <Info size={24} className="text-ink" strokeWidth={2.5} />
+      </motion.button>
 
-          <div className="flex items-center gap-2">
-            {roundLimit === 'endless' && (
-              <button
-                onClick={handleFinishEarly}
-                className="text-xs text-brand-blue/80 hover:text-brand-blue transition-colors px-2 py-1 border border-brand-blue/30 rounded"
-              >
-                Finish
-              </button>
-            )}
-            <button
-              onClick={onExit}
-              className="text-xs text-white/50 hover:text-white transition-colors px-2 py-1"
+      {/* Info Modal */}
+      <AnimatePresence>
+        {showInfoModal && (
+          <motion.div 
+            initial={{ opacity: 0 }}
+            animate={{ opacity: 1 }}
+            exit={{ opacity: 0 }}
+            className="fixed inset-0 z-50 flex items-center justify-center bg-ink/70 backdrop-blur-sm p-4"
+          >
+            <motion.div 
+              initial={{ scale: 0.9, y: 20, rotate: -2 }}
+              animate={{ scale: 1, y: 0, rotate: 0 }}
+              exit={{ scale: 0.9, y: 20, opacity: 0 }}
+              className="w-full max-w-sm rounded-2xl bg-cream border-[4px] border-ink p-6 shadow-[12px_12px_0_var(--ink)] font-rubik relative"
             >
-              Exit
-            </button>
-          </div>
-        </div>
-      </header>
-
-      {/* Main Playing Area */}
-      <main className="flex-1 flex flex-col justify-between max-w-md w-full mx-auto p-4 sm:p-5">
-        {/* Top Role Banner & Question Card */}
-        <div className="pt-2 text-center space-y-3">
-          {/* Active Role Indicator */}
-          <div className="flex items-center justify-center gap-2">
-            {isMyTurnToAnswer ? (
-              <div className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-brand-pink/20 border border-brand-pink/40 text-xs font-semibold text-brand-pink shadow-sm">
-                <UserCheck size={13} />
-                <span>Your Turn to Answer</span>
-              </div>
-            ) : (
-              <div className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-brand-blue/20 border border-brand-blue/40 text-xs font-semibold text-brand-blue shadow-sm">
-                <Target size={13} />
-                <span>Your Turn to Guess {opponentName}</span>
-              </div>
-            )}
-
-            <div className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-white/5 border border-white/10 text-xs text-white/60">
-              <span>{currentCatInfo.emoji}</span>
-              <span className="hidden sm:inline">{currentCatInfo.label}</span>
-            </div>
-          </div>
-
-          {/* Question Text */}
-          <div className="space-y-1">
-            <h2 className="text-base sm:text-lg font-bold text-white tracking-tight leading-snug px-1">
-              {currentQuestion?.question}
-            </h2>
-            <p className="text-[11px] text-white/50">
-              {isMyTurnToAnswer
-                ? `Pick the option that is truly you. ${opponentName} is guessing!`
-                : `Predict what ${opponentName} will choose for themselves!`}
-            </p>
-          </div>
-        </div>
-
-        {/* Options List */}
-        <div className="my-auto py-3 space-y-2.5 w-full">
-          {currentQuestion?.options.map((optText, idx) => {
-            const label = optionLabels[idx] || `${idx + 1}`;
-            const isSelectedByMe = myPick === idx;
-            const isAnswerPick = isRevealed && revealedResult?.answer === idx;
-            const isGuesserPick = isRevealed && revealedResult?.guess === idx;
-
-            // Determine styling
-            let cardClasses =
-              'border-white/15 bg-dark-panel hover:border-brand-pink/50 hover:bg-dark-panel/90 text-white shadow-md';
-
-            if (!isRevealed) {
-              if (isSelectedByMe) {
-                cardClasses = isMyTurnToAnswer
-                  ? 'border-brand-pink bg-brand-pink/15 text-white wkw-card-locked-pink shadow-lg'
-                  : 'border-brand-blue bg-brand-blue/15 text-white wkw-card-locked-blue shadow-lg';
-              }
-            } else {
-              // Revealed styling
-              if (isAnswerPick && isGuesserPick) {
-                // Correct guess match!
-                cardClasses =
-                  'border-blue-500 bg-blue-950/40 text-white shadow-lg ring-1 ring-blue-500/50';
-              } else if (isAnswerPick) {
-                // Answerer's true pick (missed by guesser)
-                cardClasses = 'border-brand-pink bg-brand-pink/20 text-white shadow-md';
-              } else if (isGuesserPick) {
-                // Guesser's missed guess
-                cardClasses = 'border-amber-500/70 bg-amber-950/20 text-white/80 shadow-md';
-              } else {
-                cardClasses = 'border-white/5 bg-dark-base/40 opacity-30 text-white/40';
-              }
-            }
-
-            return (
-              <button
-                key={idx}
-                type="button"
-                disabled={myPick !== null || isRevealed}
-                onClick={() => handlePickOption(idx)}
-                className={`w-full text-left p-3.5 sm:p-4 rounded-xl border transition-all cursor-pointer relative overflow-hidden flex flex-col gap-1.5 ${cardClasses} ${
-                  myPick === null && !isRevealed ? 'active:scale-98' : ''
-                }`}
+              <motion.button
+                whileHover={{ scale: 1.1, rotate: 90 }}
+                whileTap={{ scale: 0.9 }}
+                onClick={() => setShowInfoModal(false)}
+                className="absolute -top-4 -right-4 w-12 h-12 bg-brand-pink border-[3px] border-ink rounded-full flex items-center justify-center text-white font-black hover:bg-coral shadow-[4px_4px_0_var(--ink)] cursor-pointer z-10"
+                aria-label="Close"
               >
-                <div className="flex items-start justify-between gap-2 w-full">
-                  <div className="flex items-start gap-2.5">
-                    <span
-                      className={`flex h-6 w-6 shrink-0 items-center justify-center rounded text-xs font-bold font-mono transition-colors ${
-                        isSelectedByMe || (isRevealed && (isAnswerPick || isGuesserPick))
-                          ? 'bg-white/20 text-white'
-                          : 'bg-white/10 text-white/60'
-                      }`}
-                    >
-                      {label}
-                    </span>
-                    <span className="text-xs sm:text-sm font-medium leading-snug pt-0.5 text-white">
-                      {optText}
+                <X size={24} strokeWidth={3} />
+              </motion.button>
+              <h3 className="text-3xl font-black uppercase text-ink tracking-tighter mb-5 flex items-center gap-3 border-b-[3px] border-ink pb-3">
+                <span className="text-3xl">🧠</span> How to Play
+              </h3>
+              <div className="space-y-4 text-base font-bold text-ink/80 leading-relaxed">
+                <p>🎯 <strong className="text-ink">Take turns:</strong> One person answers truthfully about themselves, the other guesses what they picked.</p>
+                <p>🤫 <strong className="text-ink">Lock it in:</strong> Both players lock in their choices secretly.</p>
+                <p>✨ <strong className="text-ink">Reveal:</strong> See if the guesser truly knows their partner! Swap roles next round.</p>
+              </div>
+              <motion.button
+                whileHover={{ scale: 1.02, x: -2, y: -2, boxShadow: '6px 6px 0 var(--ink)' }}
+                whileTap={{ scale: 0.98, x: 2, y: 2, boxShadow: '0px 0px 0 var(--ink)' }}
+                onClick={() => setShowInfoModal(false)}
+                className="mt-8 w-full py-4 bg-yellow border-[3px] border-ink text-ink text-lg font-black uppercase tracking-widest rounded-xl shadow-[4px_4px_0_var(--ink)] cursor-pointer"
+              >
+                Got it!
+              </motion.button>
+            </motion.div>
+          </motion.div>
+        )}
+      </AnimatePresence>
+
+      <div className="flex-1 relative z-10 w-full max-w-md mx-auto">
+        <AnimatePresence mode="wait">
+          
+          {/* ========================================= */}
+          {/* 1. SETUP STAGE */}
+          {/* ========================================= */}
+          {stage === 'setup' && (
+            <motion.div 
+              key="setup"
+              initial={{ opacity: 0, x: -20 }}
+              animate={{ opacity: 1, x: 0 }}
+              exit={{ opacity: 0, x: 20 }}
+              transition={{ duration: 0.3 }}
+              className="absolute inset-0 flex flex-col p-4 overflow-y-auto pb-24"
+            >
+              <div className="w-full space-y-6">
+                
+                <header className="flex items-center justify-between mb-2">
+                  <h1 className="text-4xl font-black text-ink uppercase tracking-tighter drop-shadow-sm leading-none">
+                    Who Knows Better
+                  </h1>
+                  <LeaveButton onClick={onExit} />
+                </header>
+
+                {/* Category Selection */}
+                <div className="bg-cream border-[4px] border-ink p-5 shadow-[8px_8px_0_var(--ink)] rounded-2xl space-y-4 relative">
+                  <div className="absolute -top-3 -left-3 bg-brand-pink border-2 border-ink w-8 h-8 rounded-full flex items-center justify-center text-white font-black shadow-[2px_2px_0_var(--ink)] rotate-12">1</div>
+                  <div className="border-b-[3px] border-ink/10 pb-2">
+                    <span className="text-xl font-black text-ink uppercase tracking-widest">
+                      Categories
                     </span>
                   </div>
 
-                  {/* Status Indicator Icon */}
-                  <div className="shrink-0 pt-0.5">
-                    {!isRevealed && isSelectedByMe && (
-                      <div className="flex items-center gap-1 text-[11px] font-semibold text-brand-pink">
-                        <Lock size={13} />
-                        <span className="hidden sm:inline">Locked</span>
-                      </div>
-                    )}
-                    {isRevealed && isAnswerPick && isGuesserPick && (
-                      <div className="flex items-center gap-1 text-[11px] font-bold text-blue-400">
-                        <CheckCircle2 size={15} />
-                      </div>
-                    )}
+                  <div className="grid grid-cols-1 gap-3">
+                    {CATEGORIES.map((cat) => {
+                      const isSelected = selectedCategories.includes(cat.id);
+                      return (
+                        <motion.button
+                          key={cat.id}
+                          whileHover={isSelected ? {} : { scale: 1.02, x: -2, y: -2, boxShadow: '4px 4px 0 var(--ink)' }}
+                          whileTap={{ scale: 0.98, x: 2, y: 2, boxShadow: '0px 0px 0 var(--ink)' }}
+                          type="button"
+                          onClick={() => handleToggleCategory(cat.id)}
+                          className={`flex items-center justify-between p-3.5 rounded-xl border-[3px] border-ink cursor-pointer ${
+                            isSelected
+                              ? 'bg-yellow text-ink shadow-[4px_4px_0_var(--ink)] -translate-x-[2px] -translate-y-[2px]'
+                              : 'bg-white text-ink shadow-[2px_2px_0_var(--ink)]'
+                          }`}
+                        >
+                          <div className="flex items-center gap-3 text-left">
+                            <span className="text-3xl">{cat.emoji}</span>
+                            <div className="leading-tight">
+                              <div className="text-base font-black uppercase tracking-tight text-ink">
+                                {cat.label}
+                              </div>
+                            </div>
+                          </div>
+                          {isSelected && (
+                            <motion.div initial={{ scale: 0 }} animate={{ scale: 1 }} className="bg-ink text-white rounded-full p-1">
+                              <Check size={16} strokeWidth={4} />
+                            </motion.div>
+                          )}
+                        </motion.button>
+                      );
+                    })}
                   </div>
                 </div>
 
-                {/* Badges on Reveal */}
-                {isRevealed && (isAnswerPick || isGuesserPick) && (
-                  <div className="flex flex-wrap items-center gap-1.5 pt-1 pl-8">
-                    {isAnswerPick && isGuesserPick && (
-                      <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded text-[10px] font-bold bg-blue-500/20 text-blue-300 border border-blue-500/40">
-                        🎯 Correct Match!
-                      </span>
-                    )}
-                    {isAnswerPick && !isGuesserPick && (
-                      <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded text-[10px] font-bold bg-brand-pink/20 text-brand-pink border border-brand-pink/40">
-                        ✍️ {answererName}’s True Pick
-                      </span>
-                    )}
-                    {isGuesserPick && !isAnswerPick && (
-                      <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded text-[10px] font-bold bg-amber-500/20 text-amber-300 border border-amber-500/40">
-                        🔮 {guesserName}’s Guess
-                      </span>
-                    )}
-                  </div>
-                )}
-              </button>
-            );
-          })}
-        </div>
-
-        {/* Bottom Feedback & Navigation Section */}
-        <div className="pt-2 pb-1 space-y-3">
-          {/* Waiting / Locked Status Banner */}
-          {!isRevealed && (
-            <div className="rounded-xl border border-white/10 bg-dark-panel p-3 text-center">
-              {myPick === null ? (
-                <div className="flex items-center justify-center gap-2 text-xs text-white/70">
-                  <span className="inline-block w-2 h-2 rounded-full bg-brand-pink animate-pulse" />
-                  <span>
-                    {isMyTurnToAnswer
-                      ? 'Choose your secret answer above...'
-                      : `Predict ${opponentName}’s answer above...`}
+                {/* Session Length Selection */}
+                <div className="bg-cream border-[4px] border-ink p-5 shadow-[8px_8px_0_var(--ink)] rounded-2xl space-y-4 relative">
+                  <div className="absolute -top-3 -left-3 bg-brand-pink border-2 border-ink w-8 h-8 rounded-full flex items-center justify-center text-white font-black shadow-[2px_2px_0_var(--ink)] -rotate-12">2</div>
+                  <span className="text-xl font-black text-ink uppercase tracking-widest block border-b-[3px] border-ink/10 pb-2">
+                    Session Length
                   </span>
+                  <div className="grid grid-cols-3 gap-3">
+                    {[
+                      { label: '10 Qs', val: 10 },
+                      { label: '20 Qs', val: 20 },
+                      { label: '30 Qs', val: 30 },
+                    ].map((opt) => (
+                      <motion.button
+                        key={opt.label}
+                        whileHover={roundLimit === opt.val ? {} : { scale: 1.05, y: -2, boxShadow: '4px 4px 0 var(--ink)' }}
+                        whileTap={{ scale: 0.95, y: 2, boxShadow: '0px 0px 0 var(--ink)' }}
+                        type="button"
+                        onClick={() => handleChangeRoundLimit(opt.val)}
+                        className={`py-3.5 px-1 rounded-xl border-[3px] border-ink text-center cursor-pointer ${
+                          roundLimit === opt.val
+                            ? 'bg-yellow text-ink shadow-[4px_4px_0_var(--ink)] -translate-x-[2px] -translate-y-[2px]'
+                            : 'bg-white text-ink shadow-[2px_2px_0_var(--ink)]'
+                        }`}
+                      >
+                        <div className="text-sm font-black uppercase tracking-tight">{opt.label}</div>
+                      </motion.button>
+                    ))}
+                  </div>
                 </div>
-              ) : (
-                <div className="flex items-center justify-center gap-2 text-xs">
-                  {partnerLocked ? (
-                    <span className="text-brand-blue flex items-center gap-1.5 font-semibold">
-                      <Lock size={13} />
-                      <span>{opponentName} has locked in! Revealing...</span>
-                    </span>
-                  ) : (
-                    <span className="text-white/60 flex items-center gap-1.5">
-                      <Lock size={13} className="text-brand-pink" />
-                      <span>You are locked in! Waiting for {opponentName}...</span>
-                    </span>
-                  )}
-                </div>
-              )}
-            </div>
-          )}
 
-          {/* Reveal Outcome Banner & Next Action */}
-          {isRevealed && (
-            <div className="space-y-3 wkw-reveal-pop">
-              <div
-                className={`p-3.5 rounded-xl border text-center space-y-1 ${
-                  isCorrect
-                    ? 'border-blue-500/50 bg-blue-950/30 text-blue-200'
-                    : 'border-white/15 bg-dark-panel text-white/80'
-                }`}
-              >
-                <div className="text-xs sm:text-sm font-bold flex items-center justify-center gap-1.5">
-                  {isCorrect ? (
-                    <>
-                      <span>🎯</span>
-                      <span>
-                        {isMyTurnToGuess
-                          ? `Nailed it! You predicted ${opponentName} perfectly!`
-                          : `${opponentName} predicted your answer correctly!`}
-                      </span>
-                    </>
-                  ) : (
-                    <>
-                      <span>💕</span>
-                      <span>
-                        {isMyTurnToGuess
-                          ? `Close guess! ${opponentName} actually picked option ${
-                              optionLabels[revealedResult?.answer]
-                            }.`
-                          : `${opponentName} guessed option ${
-                              optionLabels[revealedResult?.guess]
-                            }. Now they know!`}
-                      </span>
-                    </>
-                  )}
+                {/* Actions */}
+                <div className="flex flex-col gap-3 pt-4 pb-6">
+                  <div className="flex justify-center mb-2 relative z-10">
+                    <span className="text-xs text-ink font-black uppercase tracking-widest bg-white border-[3px] border-ink px-4 py-2 rounded-xl shadow-[4px_4px_0_var(--ink)] flex items-center gap-2">
+                      <span className="inline-block w-3 h-3 rounded-full bg-brand-pink border-2 border-ink animate-pulse" />
+                      Synced with {opponentName}
+                    </span>
+                  </div>
+                  <motion.button
+                    whileHover={selectedCategories.length === 0 ? {} : { scale: 1.02, x: -2, y: -2, boxShadow: '12px 12px 0 var(--ink)' }}
+                    whileTap={selectedCategories.length === 0 ? {} : { scale: 0.98, x: 4, y: 4, boxShadow: '0px 0px 0 var(--ink)' }}
+                    onClick={handleStartSession}
+                    disabled={selectedCategories.length === 0}
+                    className="w-full py-5 rounded-2xl bg-brand-pink border-[4px] border-ink text-white font-black text-2xl shadow-[8px_8px_0_var(--ink)] uppercase tracking-widest cursor-pointer disabled:opacity-50 disabled:grayscale flex items-center justify-center gap-3"
+                  >
+                    <Target size={28} strokeWidth={3} />
+                    <span>TEST OUR BOND 💕</span>
+                  </motion.button>
                 </div>
               </div>
-
-              {/* Next Question / Finish Button */}
-              <button
-                type="button"
-                disabled={isAdvancing}
-                onClick={handleNextQuestion}
-                className="w-full py-3.5 px-4 rounded-xl bg-brand-pink hover:bg-brand-pink/90 text-white font-semibold text-xs transition-all uppercase tracking-wider flex items-center justify-center gap-2 cursor-pointer shadow-lg active:scale-98"
-              >
-                <span>{isLastQuestion ? 'View Final Results' : 'Next Question'}</span>
-                <ArrowRight size={14} />
-              </button>
-            </div>
+            </motion.div>
           )}
-        </div>
-      </main>
+
+          {/* ========================================= */}
+          {/* 2. IN-GAME STAGE (Playing / Revealed)     */}
+          {/* ========================================= */}
+          {(stage === 'playing' || stage === 'revealed') && (
+            <motion.div 
+              key="playing"
+              initial={{ opacity: 0, x: -20 }}
+              animate={{ opacity: 1, x: 0 }}
+              exit={{ opacity: 0, x: 20 }}
+              transition={{ duration: 0.3 }}
+              className="absolute inset-0 flex flex-col"
+            >
+              {/* Top Navigation Bar */}
+              <header className="border-b-[4px] border-ink bg-cream px-4 py-3 sticky top-0 z-20 shadow-sm">
+                <div className="max-w-md mx-auto flex items-center justify-between">
+                  <div className="flex items-center gap-3">
+                    <span className="text-sm font-black text-ink uppercase tracking-widest bg-white border-2 border-ink px-2 py-1 rounded shadow-[2px_2px_0_var(--ink)]">
+                      {roundLimit === 'endless'
+                        ? `Q${roundIndex + 1}`
+                        : `Q${roundIndex + 1}/${roundLimit}`}
+                    </span>
+                    
+                    {/* Running Score Pill */}
+                    <div className="flex items-center gap-1.5 px-3 py-1 rounded bg-brand-pink border-2 border-ink text-xs text-white font-black uppercase tracking-widest shadow-[2px_2px_0_var(--ink)]">
+                      <Target size={14} strokeWidth={3} />
+                      <span>
+                        {(scores.p1GuessesCorrect || 0) + (scores.p2GuessesCorrect || 0)}/
+                        {scores.totalAnswered || 0}
+                      </span>
+                    </div>
+                  </div>
+
+                  <div className="flex items-center gap-2">
+                    <LeaveButton onClick={onExit} />
+                  </div>
+                </div>
+              </header>
+
+              {/* Main Playing Area */}
+              <main className="flex-1 flex flex-col justify-between max-w-md w-full mx-auto p-4 sm:p-5 pb-24 overflow-y-auto">
+                <div className="pt-2 text-center space-y-5">
+                  {/* Active Role Indicator */}
+                  <div className="flex flex-col items-center justify-center gap-2">
+                    <AnimatePresence mode="wait">
+                      <motion.div
+                        key={isMyTurnToAnswer ? 'answer' : 'guess'}
+                        initial={{ scale: 0.8, opacity: 0 }}
+                        animate={{ scale: 1, opacity: 1 }}
+                        exit={{ scale: 0.8, opacity: 0 }}
+                        className={`inline-flex items-center gap-2 px-4 py-2 rounded-xl border-[3px] border-ink text-sm font-black shadow-[4px_4px_0_var(--ink)] uppercase tracking-wider ${
+                          isMyTurnToAnswer ? 'bg-yellow text-ink' : 'bg-white text-ink'
+                        }`}
+                      >
+                        {isMyTurnToAnswer ? <UserCheck size={18} strokeWidth={3} /> : <Target size={18} strokeWidth={3} />}
+                        <span>{isMyTurnToAnswer ? 'Your Turn to Answer' : `Guess ${opponentName}'s Choice`}</span>
+                      </motion.div>
+                    </AnimatePresence>
+                  </div>
+
+                  {/* Question Text */}
+                  <AnimatePresence mode="wait">
+                    <motion.div 
+                      key={roundIndex}
+                      initial={{ y: 20, opacity: 0 }}
+                      animate={{ y: 0, opacity: 1 }}
+                      exit={{ y: -20, opacity: 0 }}
+                      className="bg-cream border-[4px] border-ink p-6 rounded-2xl shadow-[8px_8px_0_var(--ink)] relative"
+                    >
+                      <div className="absolute -top-3 left-4 bg-white border-[3px] border-ink px-2.5 py-0.5 text-xs font-black rounded-lg shadow-[2px_2px_0_var(--ink)] flex items-center gap-1">
+                        <span>{currentCatInfo.emoji}</span>
+                        <span className="uppercase">{currentCatInfo.label}</span>
+                      </div>
+                      <h2 className="text-2xl sm:text-3xl font-black text-ink tracking-tight leading-snug mt-3">
+                        {currentQuestion?.question}
+                      </h2>
+                      <div className="mt-4">
+                        <span className="text-xs sm:text-sm font-black text-ink/70 bg-yellow/20 px-3 py-1.5 rounded-md border-2 border-dashed border-ink/20 uppercase tracking-widest">
+                          {isMyTurnToAnswer
+                            ? `Pick truthfully. ${opponentName} is guessing!`
+                            : `Predict what ${opponentName} will choose!`}
+                        </span>
+                      </div>
+                    </motion.div>
+                  </AnimatePresence>
+                </div>
+
+                {/* Options List */}
+                <div className="py-6 space-y-4 w-full">
+                  <AnimatePresence mode="wait">
+                    <motion.div key={roundIndex} className="space-y-3">
+                      {currentQuestion?.options.map((optText, idx) => {
+                        const label = optionLabels[idx] || `${idx + 1}`;
+                        const isSelectedByMe = myPick === idx;
+                        const isAnswerPick = isRevealed && revealedResult?.answer === idx;
+                        const isGuesserPick = isRevealed && revealedResult?.guess === idx;
+
+                        let cardClasses = 'bg-white border-[4px] border-ink text-ink shadow-[4px_4px_0_var(--ink)]';
+                        let scaleConfig = { scale: 1 };
+                        let zIndex = 1;
+
+                        if (!isRevealed) {
+                          if (isSelectedByMe) {
+                            cardClasses = 'bg-yellow border-[4px] border-ink text-ink shadow-[2px_2px_0_var(--ink)]';
+                            scaleConfig = { scale: 0.98, x: -2, y: -2 };
+                          }
+                        } else {
+                          if (isAnswerPick && isGuesserPick) {
+                            cardClasses = 'bg-[#4ade80] border-[4px] border-ink text-ink shadow-[8px_8px_0_var(--ink)] relative';
+                            scaleConfig = { scale: 1.05 };
+                            zIndex = 10;
+                          } else if (isAnswerPick) {
+                            cardClasses = 'bg-brand-pink border-[4px] border-ink text-white shadow-[4px_4px_0_var(--ink)]';
+                            scaleConfig = { scale: 1.02 };
+                          } else if (isGuesserPick) {
+                            cardClasses = 'bg-white border-[4px] border-ink border-dashed text-ink/50 shadow-none';
+                            scaleConfig = { scale: 0.98 };
+                          } else {
+                            cardClasses = 'bg-white/50 border-[3px] border-ink text-ink/40 shadow-none';
+                            scaleConfig = { scale: 0.95 };
+                          }
+                        }
+
+                        return (
+                          <motion.button
+                            key={idx}
+                            initial={{ opacity: 0, y: 10 }}
+                            animate={{ opacity: 1, y: 0, ...scaleConfig, zIndex }}
+                            transition={{ delay: idx * 0.05 }}
+                            whileHover={(!myPick && !isRevealed) ? { scale: 1.02, x: -2, y: -2, boxShadow: '8px 8px 0 var(--ink)' } : {}}
+                            whileTap={(!myPick && !isRevealed) ? { scale: 0.98, x: 2, y: 2, boxShadow: '0px 0px 0 var(--ink)' } : {}}
+                            disabled={myPick !== null || isRevealed}
+                            onClick={() => handlePickOption(idx)}
+                            className={`w-full text-left p-4 sm:p-5 rounded-2xl cursor-pointer flex flex-col gap-2 ${cardClasses}`}
+                          >
+                            <div className="flex items-start justify-between gap-3 w-full">
+                              <div className="flex items-start gap-3">
+                                <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg border-[3px] border-ink bg-white text-ink text-base font-black shadow-[2px_2px_0_var(--ink)]">
+                                  {label}
+                                </span>
+                                <span className="text-base sm:text-lg font-black leading-snug pt-1.5 tracking-tight">
+                                  {optText}
+                                </span>
+                              </div>
+
+                              {/* Status Indicator Icon */}
+                              <div className="shrink-0 pt-1">
+                                {!isRevealed && isSelectedByMe && (
+                                  <motion.div initial={{ scale: 0 }} animate={{ scale: 1 }} className="flex items-center gap-1.5 text-xs font-black bg-white px-2 py-1 border-2 border-ink rounded shadow-[2px_2px_0_var(--ink)]">
+                                    <Lock size={14} strokeWidth={3} />
+                                    <span className="hidden sm:inline uppercase">Locked</span>
+                                  </motion.div>
+                                )}
+                                {isRevealed && isAnswerPick && isGuesserPick && (
+                                  <motion.div initial={{ scale: 0, rotate: -180 }} animate={{ scale: 1, rotate: 0 }} className="flex items-center gap-1 text-xs font-black bg-white px-2 py-1 border-2 border-ink rounded shadow-[2px_2px_0_var(--ink)]">
+                                    <CheckCircle2 size={18} strokeWidth={3} className="text-[#4ade80]" />
+                                  </motion.div>
+                                )}
+                              </div>
+                            </div>
+
+                            {/* Badges on Reveal */}
+                            <AnimatePresence>
+                              {isRevealed && (isAnswerPick || isGuesserPick) && (
+                                <motion.div 
+                                  initial={{ opacity: 0, height: 0 }}
+                                  animate={{ opacity: 1, height: 'auto' }}
+                                  className="flex flex-wrap items-center gap-2 pt-2 pl-[3.25rem]"
+                                >
+                                  {isAnswerPick && isGuesserPick && (
+                                    <span className="inline-flex items-center gap-1 px-2.5 py-1 rounded border-2 border-ink text-xs font-black uppercase bg-white text-ink shadow-[2px_2px_0_var(--ink)]">
+                                      🎯 Match!
+                                    </span>
+                                  )}
+                                  {isAnswerPick && !isGuesserPick && (
+                                    <span className="inline-flex items-center gap-1 px-2.5 py-1 rounded border-2 border-ink text-xs font-black uppercase bg-white text-ink shadow-[2px_2px_0_var(--ink)]">
+                                      ✍️ {answererName}&apos;s Pick
+                                    </span>
+                                  )}
+                                  {isGuesserPick && !isAnswerPick && (
+                                    <span className="inline-flex items-center gap-1 px-2.5 py-1 rounded border-2 border-ink text-xs font-black uppercase bg-white text-ink shadow-[2px_2px_0_var(--ink)]">
+                                      🔮 {guesserName}&apos;s Guess
+                                    </span>
+                                  )}
+                                </motion.div>
+                              )}
+                            </AnimatePresence>
+                          </motion.button>
+                        );
+                      })}
+                    </motion.div>
+                  </AnimatePresence>
+                </div>
+
+                {/* Bottom Feedback & Navigation Section */}
+                <div className="space-y-4">
+                  <AnimatePresence mode="wait">
+                    {/* Waiting / Locked Status Banner */}
+                    {!isRevealed && (
+                      <motion.div 
+                        key="waiting"
+                        initial={{ opacity: 0, y: 10 }}
+                        animate={{ opacity: 1, y: 0 }}
+                        exit={{ opacity: 0, y: -10 }}
+                        className="rounded-2xl border-[4px] border-ink bg-white p-5 text-center shadow-[6px_6px_0_var(--ink)]"
+                      >
+                        {myPick === null ? (
+                          <div className="flex items-center justify-center gap-3 text-base font-black text-ink uppercase tracking-wide">
+                            <span className="inline-block w-4 h-4 rounded-full bg-brand-pink border-[3px] border-ink animate-pulse" />
+                            <span>
+                              {isMyTurnToAnswer
+                                ? 'Choose your secret answer...'
+                                : `Predict ${opponentName}'s answer...`}
+                            </span>
+                          </div>
+                        ) : (
+                          <div className="flex items-center justify-center gap-2 text-base font-black uppercase tracking-wide">
+                            {partnerLocked ? (
+                              <span className="text-ink flex items-center gap-2">
+                                <Lock size={20} strokeWidth={3} />
+                                <span>{opponentName} locked in! Revealing...</span>
+                              </span>
+                            ) : (
+                              <span className="text-ink/60 flex items-center gap-2">
+                                <Lock size={20} strokeWidth={3} className="text-brand-pink" />
+                                <span>You are locked! Waiting for {opponentName}...</span>
+                              </span>
+                            )}
+                          </div>
+                        )}
+                      </motion.div>
+                    )}
+
+                    {/* Reveal Outcome Banner & Next Action */}
+                    {isRevealed && (
+                      <motion.div 
+                        key="revealed"
+                        initial={{ opacity: 0, y: 20 }}
+                        animate={{ opacity: 1, y: 0 }}
+                        className="space-y-4"
+                      >
+                        <div
+                          className={`p-5 rounded-2xl border-[4px] border-ink text-center shadow-[6px_6px_0_var(--ink)] ${
+                            isCorrect
+                              ? 'bg-yellow text-ink'
+                              : 'bg-white text-ink'
+                          }`}
+                        >
+                          <div className="text-base font-black uppercase tracking-wider flex flex-col sm:flex-row items-center justify-center gap-3">
+                            {isCorrect ? (
+                              <>
+                                <motion.span initial={{ scale: 0 }} animate={{ scale: 1, rotate: [0, 15, -15, 0] }} transition={{ delay: 0.2 }} className="text-3xl">🎯</motion.span>
+                                <span>
+                                  {isMyTurnToGuess
+                                    ? `Nailed it! You know ${opponentName}!`
+                                    : `${opponentName} predicted you perfectly!`}
+                                </span>
+                              </>
+                            ) : (
+                              <>
+                                <motion.span initial={{ scale: 0 }} animate={{ scale: 1 }} className="text-3xl">💔</motion.span>
+                                <span>
+                                  {isMyTurnToGuess
+                                    ? `Missed! ${opponentName} picked ${optionLabels[revealedResult?.answer]}.`
+                                    : `${opponentName} incorrectly guessed ${optionLabels[revealedResult?.guess]}.`}
+                                </span>
+                              </>
+                            )}
+                          </div>
+                        </div>
+
+                        {/* Next Question / Finish Button */}
+                        <motion.button
+                          whileHover={isAdvancing ? {} : { scale: 1.02, x: -2, y: -2, boxShadow: '8px 8px 0 var(--ink)' }}
+                          whileTap={isAdvancing ? {} : { scale: 0.98, x: 2, y: 2, boxShadow: '0px 0px 0 var(--ink)' }}
+                          disabled={isAdvancing}
+                          onClick={handleNextQuestion}
+                          className="w-full py-5 px-4 rounded-2xl bg-brand-pink border-[4px] border-ink text-white font-black text-xl uppercase tracking-widest flex items-center justify-center gap-3 cursor-pointer shadow-[6px_6px_0_var(--ink)]"
+                        >
+                          <span>{isLastQuestion ? 'View Final Results' : 'Next Question'}</span>
+                          <ArrowRight size={24} strokeWidth={3} />
+                        </motion.button>
+                      </motion.div>
+                    )}
+                  </AnimatePresence>
+                </div>
+              </main>
+            </motion.div>
+          )}
+
+          {/* ========================================= */}
+          {/* 3. END GAME STAGE                         */}
+          {/* ========================================= */}
+          {stage === 'ended' && (
+            <motion.div 
+              key="ended"
+              initial={{ opacity: 0, scale: 0.9 }}
+              animate={{ opacity: 1, scale: 1 }}
+              exit={{ opacity: 0 }}
+              transition={{ type: "spring", damping: 20 }}
+              className="absolute inset-0 flex flex-col justify-center p-4 pb-24 overflow-y-auto"
+            >
+              <div className="bg-cream border-[4px] border-ink rounded-3xl p-6 sm:p-8 shadow-[12px_12px_0_var(--ink)] text-center space-y-8 relative overflow-hidden">
+                <div className="absolute top-0 left-0 w-full h-4 bg-[var(--grid-pattern)] opacity-30"></div>
+                <div className="space-y-3 relative z-10 pt-2">
+                  <motion.h2 
+                    initial={{ y: -20, opacity: 0 }}
+                    animate={{ y: 0, opacity: 1 }}
+                    className="text-4xl sm:text-5xl font-black uppercase text-ink tracking-tighter"
+                  >
+                    Game Over!
+                  </motion.h2>
+                  <p className="text-base font-bold text-ink/70">
+                    Let&apos;s see how well you know each other.
+                  </p>
+                </div>
+
+                {/* Combined Match Score */}
+                <motion.div 
+                  initial={{ scale: 0.8, opacity: 0 }}
+                  animate={{ scale: 1, opacity: 1 }}
+                  transition={{ delay: 0.3, type: "spring" }}
+                  className="bg-white border-[4px] border-ink rounded-3xl p-6 shadow-[6px_6px_0_var(--ink)] relative"
+                >
+                  <div className="absolute -top-4 -right-4 bg-yellow w-12 h-12 rounded-full border-[3px] border-ink flex items-center justify-center text-2xl shadow-[2px_2px_0_var(--ink)] rotate-12">
+                    {combinedPercentage > 75 ? '🔥' : combinedPercentage > 50 ? '👍' : '😅'}
+                  </div>
+                  <div className="text-base font-black uppercase text-ink tracking-widest mb-2">
+                    Total Match Score
+                  </div>
+                  <div className="text-7xl font-black text-brand-pink drop-shadow-md mb-4 flex justify-center items-end gap-1">
+                    {combinedPercentage}<span className="text-4xl pb-2">%</span>
+                  </div>
+                  
+                  <div className="w-full bg-cream border-[4px] border-ink h-8 rounded-full overflow-hidden shadow-inner relative">
+                    <motion.div
+                      initial={{ width: 0 }}
+                      animate={{ width: `${combinedPercentage}%` }}
+                      transition={{ duration: 1.5, ease: "easeOut", delay: 0.5 }}
+                      className="bg-brand-pink h-full border-r-[4px] border-ink relative"
+                    >
+                      {/* Stripes effect */}
+                      <div className="absolute inset-0 opacity-20" style={{ backgroundImage: 'linear-gradient(45deg, #000 25%, transparent 25%, transparent 50%, #000 50%, #000 75%, transparent 75%, transparent)', backgroundSize: '20px 20px' }}></div>
+                    </motion.div>
+                  </div>
+                </motion.div>
+
+                {/* Individual Stats */}
+                <div className="grid grid-cols-2 gap-4">
+                  <motion.div 
+                    initial={{ x: -20, opacity: 0 }}
+                    animate={{ x: 0, opacity: 1 }}
+                    transition={{ delay: 0.6 }}
+                    className="bg-yellow border-[4px] border-ink rounded-2xl p-4 sm:p-5 shadow-[4px_4px_0_var(--ink)] text-left"
+                  >
+                    <div className="text-xs font-black uppercase tracking-widest text-ink/80 mb-2 truncate">
+                      You Guessed
+                    </div>
+                    <div className="text-3xl font-black text-ink mb-1">
+                      {myCorrect}<span className="text-xl text-ink/60">/{myGuessesCount}</span>
+                    </div>
+                    <div className="text-sm font-bold text-ink/80 bg-white inline-block px-2 py-0.5 rounded border-2 border-ink">{myAccuracy}% Acc</div>
+                  </motion.div>
+
+                  <motion.div 
+                    initial={{ x: 20, opacity: 0 }}
+                    animate={{ x: 0, opacity: 1 }}
+                    transition={{ delay: 0.7 }}
+                    className="bg-coral border-[4px] border-ink rounded-2xl p-4 sm:p-5 shadow-[4px_4px_0_var(--ink)] text-left"
+                  >
+                    <div className="text-xs font-black uppercase tracking-widest text-ink/80 mb-2 truncate">
+                      {opponentName} Guessed
+                    </div>
+                    <div className="text-3xl font-black text-ink mb-1">
+                      {oppCorrect}<span className="text-xl text-ink/60">/{oppGuessesCount}</span>
+                    </div>
+                    <div className="text-sm font-bold text-ink/80 bg-white inline-block px-2 py-0.5 rounded border-2 border-ink">{oppAccuracy}% Acc</div>
+                  </motion.div>
+                </div>
+
+                <motion.div 
+                  initial={{ y: 20, opacity: 0 }}
+                  animate={{ y: 0, opacity: 1 }}
+                  transition={{ delay: 0.9 }}
+                  className="flex flex-col gap-3 pt-4"
+                >
+                  <motion.button
+                    whileHover={{ scale: 1.02, x: -2, y: -2, boxShadow: '8px 8px 0 var(--ink)' }}
+                    whileTap={{ scale: 0.98, x: 2, y: 2, boxShadow: '0px 0px 0 var(--ink)' }}
+                    onClick={handleStartSession}
+                    className="w-full py-5 rounded-2xl bg-brand-pink border-[4px] border-ink text-white font-black text-xl uppercase tracking-widest cursor-pointer flex items-center justify-center gap-3 shadow-[6px_6px_0_var(--ink)]"
+                  >
+                    <RotateCcw size={24} strokeWidth={3} />
+                    <span>Play Again</span>
+                  </motion.button>
+                  <div className="flex gap-3">
+                    <motion.button
+                      whileHover={{ scale: 1.02, x: -2, y: -2, boxShadow: '6px 6px 0 var(--ink)' }}
+                      whileTap={{ scale: 0.98, x: 2, y: 2, boxShadow: '0px 0px 0 var(--ink)' }}
+                      onClick={handleReturnToSetup}
+                      className="flex-1 py-4 rounded-2xl bg-white border-[4px] border-ink text-ink font-black text-sm shadow-[4px_4px_0_var(--ink)] uppercase tracking-widest cursor-pointer"
+                    >
+                      Setup
+                    </motion.button>
+                    <LeaveButton onClick={onExit} />
+                  </div>
+                </motion.div>
+              </div>
+            </motion.div>
+          )}
+        </AnimatePresence>
+      </div>
     </div>
   );
+
 }

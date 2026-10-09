@@ -1,7 +1,10 @@
 import React, { useState, useEffect, useCallback } from 'react';
-import Confetti from 'react-confetti';
+import LeaveButton from '../ui/LeaveButton';
 import { audioSynth } from '../../utils/audio';
+import GameOverlay from '../ui/GameOverlay';
 import './Checkers.css';
+import starCreamSvg from '../../assets/home/whitestar-v3.svg';
+import starYellowSvg from '../../assets/home/yellowstar-v3.svg';
 
 // ─── Constants ────────────────────────────────────────────────────────────────
 
@@ -166,6 +169,7 @@ export default function Checkers({ roomCode, mySlot, myName, opponentName, socke
   const [winner, setWinner] = useState(null);
   const [isDraw, setIsDraw] = useState(false);
   const [gameStarted, setGameStarted] = useState(false);
+  const [showInfo, setShowInfo] = useState(false);
 
   // Selection & multi-jump state
   const [selectedPiece, setSelectedPiece] = useState(null);     // [r, c] or null
@@ -176,18 +180,7 @@ export default function Checkers({ roomCode, mySlot, myName, opponentName, socke
   // Rematch
   const [rematchState, setRematchState] = useState(null);
 
-  // Confetti window size
-  const [windowDim, setWindowDim] = useState({
-    width: typeof window !== 'undefined' ? window.innerWidth : 0,
-    height: typeof window !== 'undefined' ? window.innerHeight : 0,
-  });
 
-  useEffect(() => {
-    if (typeof window === 'undefined') return;
-    const handleResize = () => setWindowDim({ width: window.innerWidth, height: window.innerHeight });
-    window.addEventListener('resize', handleResize);
-    return () => window.removeEventListener('resize', handleResize);
-  }, []);
 
   const isMyTurn = currentTurn === mySlot;
   const isGameOver = winner || isDraw;
@@ -419,84 +412,69 @@ export default function Checkers({ roomCode, mySlot, myName, opponentName, socke
   // ─── Render ─────────────────────────────────────────────────────────────────
 
   return (
-    <div className="flex min-h-dvh flex-col bg-dark-base text-white font-mono">
-      {winner === mySlot && (
-        <div className="fixed inset-0 pointer-events-none z-50">
-          <Confetti
-            width={windowDim.width}
-            height={windowDim.height}
-            recycle={false}
-            numberOfPieces={400}
-            gravity={0.15}
-          />
-        </div>
-      )}
+    <div className="flex min-h-dvh w-full flex-col bg-cream text-ink font-rubik relative overflow-hidden">
+      <GameOverlay
+        winner={winner}
+        mySlot={mySlot}
+        myName={myName}
+        opponentName={opponentName}
+        isDraw={isDraw}
+        rematchState={rematchState}
+        onRequestRematch={handleRequestRematch}
+        onAcceptRematch={handleAcceptRematch}
+        onExit={onExit}
+      />
+
+      {/* Global Background Stars */}
+      <div className="absolute inset-0 pointer-events-none z-0">
+        {/* Existing stars */}
+        <img src={starCreamSvg} alt="" className="absolute" style={{ left: '18%', top: '85%', width: '16px', transform: 'rotate(-15deg)' }} />
+        <img src={starCreamSvg} alt="" className="absolute hidden lg:block" style={{ left: '82%', top: '15%', width: '16px', transform: 'rotate(-15deg)' }} />
+        <img src={starCreamSvg} alt="" className="absolute" style={{ left: '5%', top: '65%', width: '16px', transform: 'rotate(-15deg)' }} />
+        <img src={starCreamSvg} alt="" className="absolute hidden lg:block" style={{ left: '45%', top: '75%', width: '16px', transform: 'rotate(-15deg)' }} />
+        <img src={starCreamSvg} alt="" className="absolute" style={{ left: '92%', top: '60%', width: '16px', transform: 'rotate(-15deg)' }} />
+        <img src={starCreamSvg} alt="" className="absolute" style={{ left: '12%', top: '8%', width: '16px', transform: 'rotate(-15deg)' }} />
+        <img src={starYellowSvg} alt="" className="absolute" style={{ left: '8%', top: '30%', width: '22px', transform: 'rotate(20deg)' }} />
+        <img src={starYellowSvg} alt="" className="absolute" style={{ left: '75%', top: '35%', width: '22px', transform: 'rotate(20deg)' }} />
+        <img src={starYellowSvg} alt="" className="absolute" style={{ left: '60%', top: '90%', width: '22px', transform: 'rotate(20deg)' }} />
+        
+        {/* New added stars */}
+        <img src={starCreamSvg} alt="" className="absolute" style={{ left: '85%', top: '82%', width: '14px', transform: 'rotate(45deg)' }} />
+        <img src={starCreamSvg} alt="" className="absolute" style={{ left: '25%', top: '22%', width: '18px', transform: 'rotate(-30deg)' }} />
+        <img src={starYellowSvg} alt="" className="absolute hidden lg:block" style={{ left: '35%', top: '12%', width: '20px', transform: 'rotate(10deg)' }} />
+        <img src={starYellowSvg} alt="" className="absolute" style={{ left: '88%', top: '45%', width: '24px', transform: 'rotate(-25deg)' }} />
+        <img src={starCreamSvg} alt="" className="absolute" style={{ left: '50%', top: '5%', width: '15px', transform: 'rotate(60deg)' }} />
+      </div>
 
       {/* Header */}
-      <header className="bg-dark-panel border-b border-white/10 px-4 py-3">
-        <div className="flex items-center justify-between max-w-2xl mx-auto">
-          <h2 className="text-sm font-semibold uppercase tracking-wider">Checkers</h2>
-          <button
-            onClick={onExit}
-            className="text-xs text-white/60 hover:text-white transition-colors"
-          >
-            ← Back to Lobby
-          </button>
-        </div>
+      <header className="flex justify-between items-center px-6 relative z-10 shrink-0 w-full pt-4 pb-2 mx-auto max-w-5xl">
+        <h2 className="font-black uppercase text-2xl tracking-tight">Checkers</h2>
+        <LeaveButton onClick={onExit} />
       </header>
 
       {/* Main game area */}
-      <main className="flex-1 flex flex-col items-center justify-center px-4 py-6">
-        {/* Turn indicator or result */}
-        {isGameOver ? (
-          <div className="mb-6 text-center">
-            <h3
-              className="font-spicy text-4xl mb-2"
-              style={{ color: winner === mySlot ? '#D6F24C' : isDraw ? '#38BDF8' : '#CF005A' }}
+      <main className="flex-1 w-full max-w-5xl mx-auto flex flex-col lg:flex-row items-center justify-center p-4 gap-8 relative z-10">
+        
+        {/* Player 2 (Top/Right in desktop) */}
+        <div className={`flex items-center gap-3 shrink-0 order-1 lg:order-3 z-20 px-4 py-2 lg:ml-2 rounded-full border-[3px] border-ink bg-cream shadow-[4px_4px_0_var(--ink)] transition-all duration-200 ease-out relative ${currentTurn === 'p2' && !isGameOver ? '-translate-y-2 shadow-[8px_8px_0_var(--ink)]' : 'opacity-80 grayscale-[20%]'}`}>
+          <div className="flex items-center justify-center w-8 h-8 rounded-full border-2 border-ink bg-[#38BDF8]">
+             <span className="w-3 h-3 bg-ink rounded-full" />
+          </div>
+          <span className="font-black uppercase text-sm">{mySlot === 'p2' ? myName : opponentName}</span>
+          <span className="font-bold text-xs bg-[#38BDF8] text-ink px-2 py-0.5 rounded-md border-2 border-ink">{countPieces(board, 'p2')} left</span>
+          
+          {/* Turn Sticker for P2 */}
+          {currentTurn === 'p2' && !isGameOver && (
+            <div 
+              className={`absolute -top-3 -right-2 ${mustCapturePieces.size > 0 && mySlot === 'p2' ? 'bg-coral text-cream' : 'bg-yellow text-ink'} font-black text-[10px] uppercase px-2 py-0.5 border-2 border-ink shadow-[2px_2px_0_var(--ink)] rotate-[8deg] z-10`} 
             >
-              {isDraw ? 'Draw!' : winner === mySlot ? 'You Win!' : 'You Lose'}
-            </h3>
-            <p className="text-sm text-white/70">
-              {isDraw ? 'No one wins this round' : `${winner === mySlot ? myName : opponentName} wins`}
-            </p>
-          </div>
-        ) : (
-          <div className="mb-6 text-center">
-            <p className="text-sm uppercase tracking-wider text-white/50">
-              {isMyTurn ? 'Your turn' : `${opponentName}'s turn`}
-            </p>
-            {isMyTurn && mustCapturePieces.size > 0 && (
-              <p className="mt-1 text-xs text-brand-pink font-semibold animate-pulse">
-                You must capture!
-              </p>
-            )}
-            <div className="mt-2 flex items-center justify-center">
-              <div className={`h-2 w-2 rounded-full ${isMyTurn ? 'bg-dark-accent' : 'bg-white/30'}`} />
+              {mustCapturePieces.size > 0 && mySlot === 'p2' ? '! MUST CAPTURE' : mySlot === 'p2' ? 'YOUR TURN' : 'TURN'}
             </div>
-          </div>
-        )}
-
-        {/* Piece counts */}
-        <div className="flex items-center gap-6 mb-4 text-xs text-white/60">
-          <div className="flex items-center gap-2">
-            <span
-              className="inline-block w-3 h-3 rounded-full"
-              style={{ backgroundColor: '#CF005A' }}
-            />
-            <span>{countPieces(board, 'p1')}</span>
-          </div>
-          <span className="text-white/30">vs</span>
-          <div className="flex items-center gap-2">
-            <span
-              className="inline-block w-3 h-3 rounded-full"
-              style={{ backgroundColor: '#38BDF8' }}
-            />
-            <span>{countPieces(board, 'p2')}</span>
-          </div>
+          )}
         </div>
 
-        {/* Board */}
-        <div className="ck-board-wrapper mb-10">
+        {/* Board Container */}
+        <div className="ck-board-wrapper order-2 relative z-10 lg:mt-0">
           <div className="ck-board">
             {Array.from({ length: SIZE * SIZE }, (_, idx) => {
               const domR = Math.floor(idx / SIZE);
@@ -527,7 +505,6 @@ export default function Checkers({ roomCode, mySlot, myName, opponentName, socke
                   className={squareClasses}
                   onClick={() => !isLightSquare && handleSquareClick(r, c)}
                 >
-                  {/* Coordinate labels */}
                   {domC === 0 && (
                     <span className="ck-coord rank">{SIZE - r}</span>
                   )}
@@ -535,19 +512,20 @@ export default function Checkers({ roomCode, mySlot, myName, opponentName, socke
                     <span className="ck-coord file">{String.fromCharCode(97 + c)}</span>
                   )}
 
-                  {/* Legal move dot */}
                   {isTarget && !cell && (
                     <div className={`ck-dot${isCaptureTarget ? ' capture' : ''}`} />
                   )}
 
-                  {/* Piece */}
                   {cell && (
                     <div className={`ck-piece ${cellOwner}${isMustCapture ? ' ck-must-capture' : ''}`}>
-                      {isKing(cell) && <span className="ck-crown">♛</span>}
+                      {isKing(cell) && (
+                        <svg className="ck-crown" viewBox="0 0 24 24" fill="currentColor" stroke="var(--ink)" strokeWidth="2.5" strokeLinejoin="round">
+                          <path d="M2 20h20M4 17l2-11 4 4 2-8 2 8 4-4 2 11H4z" />
+                        </svg>
+                      )}
                     </div>
                   )}
 
-                  {/* Capture ring on occupied target square */}
                   {isTarget && cell && (
                     <div className="ck-dot capture" />
                   )}
@@ -557,45 +535,54 @@ export default function Checkers({ roomCode, mySlot, myName, opponentName, socke
           </div>
         </div>
 
-        {/* Rematch controls */}
-        {isGameOver && (
-          <div className="flex flex-col items-center gap-3">
-            {rematchState === null && (
-              <button
-                onClick={handleRequestRematch}
-                className="rounded-lg bg-brand-pink px-6 py-3 text-sm font-semibold uppercase tracking-wide text-white transition-all hover:bg-opacity-90"
-              >
-                Request Rematch
-              </button>
-            )}
-            {rematchState === 'requesting' && (
-              <p className="text-sm text-white/60 animate-pulse">Waiting for partner...</p>
-            )}
-            {rematchState === 'incoming' && (
-              <div className="flex flex-col items-center gap-3">
-                <p className="text-sm font-semibold text-dark-accent">Partner wants a rematch!</p>
-                <button
-                  onClick={handleAcceptRematch}
-                  className="rounded-lg bg-dark-accent px-6 py-3 text-sm font-semibold uppercase tracking-wide text-dark-base transition-all hover:bg-opacity-90"
-                >
-                  Accept Rematch ✓
-                </button>
-              </div>
-            )}
+        {/* Player 1 (Bottom/Left in desktop) */}
+        <div className={`flex items-center gap-3 shrink-0 order-3 lg:order-1 z-20 px-4 py-2 mt-2 lg:mt-0 rounded-full border-[3px] border-ink bg-cream shadow-[4px_4px_0_var(--ink)] transition-all duration-200 ease-out relative ${currentTurn === 'p1' && !isGameOver ? '-translate-y-2 shadow-[8px_8px_0_var(--ink)]' : 'opacity-80 grayscale-[20%]'}`}>
+          <div className="flex items-center justify-center w-8 h-8 rounded-full border-2 border-ink bg-coral">
+             <span className="w-3 h-3 bg-ink rounded-full" />
           </div>
-        )}
+          <span className="font-black uppercase text-sm">{mySlot === 'p1' ? myName : opponentName}</span>
+          <span className="font-bold text-xs bg-coral text-ink px-2 py-0.5 rounded-md border-2 border-ink">{countPieces(board, 'p1')} left</span>
+          
+          {/* Turn Sticker for P1 */}
+          {currentTurn === 'p1' && !isGameOver && (
+            <div 
+              className={`absolute -top-3 -right-2 ${mustCapturePieces.size > 0 && mySlot === 'p1' ? 'bg-coral text-cream' : 'bg-yellow text-ink'} font-black text-[10px] uppercase px-2 py-0.5 border-2 border-ink shadow-[2px_2px_0_var(--ink)] rotate-[8deg] z-10`} 
+            >
+              {mustCapturePieces.size > 0 && mySlot === 'p1' ? '! MUST CAPTURE' : mySlot === 'p1' ? 'YOUR TURN' : 'TURN'}
+            </div>
+          )}
+        </div>
       </main>
 
-      {/* Footer */}
-      <footer className="flex h-12 items-center justify-center bg-dark-panel border-t border-white/10">
-        <span className="font-mono text-xs text-white/40 flex items-center gap-2">
-          You are {myName}
-          <span
-            className="inline-block w-3 h-3 rounded-full"
-            style={{ backgroundColor: mySlot === 'p1' ? '#CF005A' : '#38BDF8' }}
-          />
-        </span>
-      </footer>
+      {/* Info Button - Bottom Left */}
+      <button
+        onClick={() => setShowInfo(true)}
+        className="fixed bottom-6 left-6 z-50 w-12 h-12 rounded-full bg-yellow border-[3px] border-ink flex items-center justify-center shadow-[4px_4px_0_var(--ink)] active:translate-x-[2px] active:translate-y-[2px] active:shadow-[1px_1px_0_var(--ink)] transition-all cursor-pointer"
+        aria-label="How to play"
+      >
+        <span className="font-black text-2xl text-ink">?</span>
+      </button>
+
+      {/* Info Modal */}
+      {showInfo && (
+        <div className="fixed inset-0 z-[60] flex items-center justify-center bg-ink/70 backdrop-blur-sm p-4">
+          <div className="bg-cream border-[4px] border-ink p-6 rounded-xl shadow-[8px_8px_0_var(--ink)] max-w-sm w-full relative">
+            <button 
+              onClick={() => setShowInfo(false)}
+              className="absolute -top-4 -right-4 w-10 h-10 bg-brand-pink border-[3px] border-ink rounded-full flex items-center justify-center text-white font-black hover:bg-red-500 shadow-[2px_2px_0_var(--ink)] active:translate-x-[1px] active:translate-y-[1px] active:shadow-none cursor-pointer"
+              aria-label="Close"
+            >
+              X
+            </button>
+            <h3 className="font-black text-xl uppercase mb-3 text-ink">How to Play</h3>
+            <p className="text-sm font-medium text-ink/80 leading-relaxed space-y-2">
+              <span className="block mb-2">Move your pieces diagonally forward to dark squares. Jump over opponent&apos;s pieces to capture them.</span>
+              <span className="block mb-2">If a capture is available, you <strong>must</strong> take it (!).</span>
+              <span className="block">Reach the opposite end of the board to be crowned a King, which can move and capture diagonally in both directions!</span>
+            </p>
+          </div>
+        </div>
+      )}
     </div>
   );
 }

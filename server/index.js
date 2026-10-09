@@ -7,6 +7,7 @@ import roomRoutes from './routes/roomRoutes.js';
 import { setupSocketHandlers } from './socket/roomSockets.js';
 
 const app = express();
+app.set('trust proxy', 1); // Trust the first proxy (ngrok)
 app.use(cors());
 app.use(express.json());
 

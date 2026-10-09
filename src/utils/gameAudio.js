@@ -6,6 +6,14 @@
 
 let audioCtx = null;
 
+const vibrate = (pattern) => {
+  if (typeof window !== 'undefined' && navigator.vibrate) {
+    try {
+      navigator.vibrate(pattern);
+    } catch (e) { /* ignore */ }
+  }
+};
+
 function getAudioContext() {
   if (typeof window === 'undefined') return null;
   if (!audioCtx) {
@@ -42,6 +50,7 @@ export const gameAudio = {
 
   // Soft high-frequency hover tick (5ms)
   hover: () => {
+    vibrate(5);
     if (gameAudio.isMuted()) return;
     const ctx = getAudioContext();
     if (!ctx) return;
@@ -70,6 +79,7 @@ export const gameAudio = {
 
   // Low frequency error buzz
   error: () => {
+    vibrate([20, 30, 20]);
     if (gameAudio.isMuted()) return;
     const ctx = getAudioContext();
     if (!ctx) return;
@@ -98,6 +108,7 @@ export const gameAudio = {
 
   // Satisfying mechanical button click / pop (30ms)
   pop: () => {
+    vibrate(15);
     if (gameAudio.isMuted()) return;
     const ctx = getAudioContext();
     if (!ctx) return;
@@ -185,6 +196,7 @@ export const gameAudio = {
 
   // Satisfying heavy thud for dropping a piece
   drop: () => {
+    vibrate(25);
     if (gameAudio.isMuted()) return;
     const ctx = getAudioContext();
     if (!ctx) return;
@@ -201,11 +213,12 @@ export const gameAudio = {
       gain.connect(ctx.destination);
       osc.start(now);
       osc.stop(now + 0.1);
-    } catch {}
+    } catch (e) { /* ignore */ }
   },
 
   // Joyful ascending arpeggio for winning
   win: () => {
+    vibrate([30, 50, 30, 50, 40]);
     if (gameAudio.isMuted()) return;
     const ctx = getAudioContext();
     if (!ctx) return;
@@ -224,11 +237,12 @@ export const gameAudio = {
         osc.start(now);
         osc.stop(now + 0.3);
       });
-    } catch {}
+    } catch (e) { /* ignore */ }
   },
 
   // Disappointed descending tone for losing
   lose: () => {
+    vibrate([40, 60, 80]);
     if (gameAudio.isMuted()) return;
     const ctx = getAudioContext();
     if (!ctx) return;
@@ -252,7 +266,7 @@ export const gameAudio = {
       gain.connect(ctx.destination);
       osc.start(now);
       osc.stop(now + 0.5);
-    } catch {}
+    } catch (e) { /* ignore */ }
   },
 
   sonarInterval: null,
@@ -293,7 +307,7 @@ export const gameAudio = {
         osc.stop(now + 0.02);
         
         isTick = !isTick;
-      } catch {}
+      } catch (e) { /* ignore */ }
     };
 
     // Play immediately, then every 1 second

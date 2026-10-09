@@ -1,21 +1,36 @@
 import React, { useState, useEffect, useRef } from 'react';
+import LeaveButton from '../ui/LeaveButton';
 import Confetti from 'react-confetti';
 import { Chess } from 'chess.js';
 import { audioSynth } from '../../utils/audio';
+import { useRematch } from '../../hooks/useRematch';
+import GameOverlay from '../ui/GameOverlay';
 import './Chess.css';
 
-export default function ChessComponent({ roomCode, mySlot, opponentName, socket, onExit }) {
+export default function ChessComponent({ roomCode, mySlot, myName = 'You', opponentName, socket, onExit }) {
   const containerRef = useRef(null);
   const boardRef = useRef(null);
   const gameRef = useRef(new Chess());
   const currentTurnRef = useRef('p1');
   const opponentNameRef = useRef(opponentName);
+  
+  const [currentTurn, setCurrentTurn] = useState('p1');
+  const [winner, setWinner] = useState(null);
+  const [isDraw, setIsDraw] = useState(false);
+  const [showInfo, setShowInfo] = useState(false);
+
+  const resetGameRef = useRef(null);
+
+  const { rematchState, requestRematch, acceptRematch } = useRematch(socket, roomCode, () => {
+    setWinner(null);
+    setIsDraw(false);
+    if (resetGameRef.current) resetGameRef.current();
+  });
 
   useEffect(() => {
     opponentNameRef.current = opponentName;
   }, [opponentName]);
   
-  const [winner, setWinner] = useState(null);
   const [windowDim, setWindowDim] = useState({ 
     width: typeof window !== 'undefined' ? window.innerWidth : 800, 
     height: typeof window !== 'undefined' ? window.innerHeight : 600 
@@ -41,24 +56,23 @@ export default function ChessComponent({ roomCode, mySlot, opponentName, socket,
 
     const isWhite = mySlot === 'p1';
     
-    // Custom flat-icon chess set
-    const BASE_SHAPE = '<rect x="9" y="37" width="27" height="4" rx="2"></rect><rect x="12" y="33" width="21" height="4" rx="1.5"></rect>';
+    // Custom flat-icon chess set (Ultra-Chunky Gummy Silhouettes)
     const PIECE_SHAPES = {
-      p: '<circle cx="22.5" cy="14" r="6"></circle><path d="M17 33 C17 24 19 19 22.5 19 C26 19 28 24 28 33 Z"></path>' + BASE_SHAPE,
-      r: '<rect x="12" y="14" width="6" height="7"></rect><rect x="19.5" y="14" width="6" height="7"></rect><rect x="27" y="14" width="6" height="7"></rect><rect x="11" y="20" width="23" height="3"></rect><path d="M14 23 L31 23 L29 33 L16 33 Z"></path>' + BASE_SHAPE,
-      b: '<circle cx="22.5" cy="8" r="2.6"></circle><path d="M22.5 12 C17 12 15 18 15 23 C15 27 17 29 15.5 33 L29.5 33 C28 29 30 27 30 23 C30 18 28 12 22.5 12 Z"></path><rect fill="__ACCENT__" stroke="none" x="16" y="23.5" width="13" height="2.4" rx="1.2"></rect>' + BASE_SHAPE,
-      n: '<path d="M30 33 L30 26 C30 23 28.5 21 26.5 20 C28.5 18 28.5 14.5 26 12 C24 10 21 10.5 19 12.5 L15.5 10.5 C13.5 9.3 11 10.5 11.3 13 C11.6 15.3 13.5 16 15 17 C13 19 12 21.5 12.3 24.5 L12.3 33 Z"></path><circle fill="__ACCENT__" stroke="none" cx="22" cy="15" r="1"></circle>' + BASE_SHAPE,
-      q: '<circle cx="13" cy="17" r="2.1"></circle><circle cx="18" cy="13" r="2.1"></circle><circle cx="22.5" cy="11" r="2.1"></circle><circle cx="27" cy="13" r="2.1"></circle><circle cx="32" cy="17" r="2.1"></circle><path d="M14 19 L31 19 L29.5 24 L15.5 24 Z"></path><path d="M22.5 23.5 C17.5 23.5 15.5 28 15.5 33 L29.5 33 C29.5 28 27.5 23.5 22.5 23.5 Z"></path>' + BASE_SHAPE,
-      k: '<rect x="21" y="5" width="3" height="8" rx="1"></rect><rect x="18" y="8" width="9" height="3" rx="1"></rect><circle cx="22.5" cy="17" r="2"></circle><path d="M22.5 19 C17.5 19 15.5 24 15.5 29 C15.5 30.8 16.2 32 15.8 33 L29.2 33 C28.8 32 29.5 30.8 29.5 29 C29.5 24 27.5 19 22.5 19 Z"></path>' + BASE_SHAPE
+      p: '<path d="M 14 38 C 14 30, 18 24, 20 21 A 7 7 0 1 1 25 21 C 27 24, 31 30, 31 38 Z" />',
+      r: '<path d="M 12 38 L 14 16 L 20 16 L 20 22 L 25 22 L 25 16 L 31 16 L 33 38 Z" />',
+      n: '<path d="M 14 38 L 15 28 L 10 21 L 10 16 L 17 12 L 19 9 L 24 13 C 29 16, 32 25, 31 38 Z" />',
+      b: '<path d="M 14 38 C 14 28, 16 23, 19 21 C 16 16, 19 9, 22.5 6 C 26 9, 29 16, 26 21 C 29 23, 31 28, 31 38 Z" />',
+      q: '<path d="M 12 38 L 14 22 L 9 10 L 16.5 16 L 22.5 5 L 28.5 16 L 36 10 L 31 22 L 33 38 Z" />',
+      k: '<path d="M 11 38 L 14 24 C 14 18, 18 16, 21 16 L 21 12 L 17 12 L 17 9 L 21 9 L 21 5 L 24 5 L 24 9 L 28 9 L 28 12 L 24 12 L 24 16 C 27 16, 31 18, 31 24 L 34 38 Z" />'
     };
     function pieceSVG(type, color){
       const isPieceWhite = color === 'w';
-      const fill = isPieceWhite ? '#F4EFE3' : '#14100C';
-      const stroke = isPieceWhite ? 'rgba(20,16,12,0.75)' : 'rgba(244,239,227,0.35)';
-      const accent = isPieceWhite ? 'rgba(20,16,12,0.22)' : 'rgba(244,239,227,0.22)';
-      const shape = PIECE_SHAPES[type].replace(/__ACCENT__/g, accent);
+      const fill = isPieceWhite ? '#FDFBF7' : '#444444';
+      const stroke = '#222222';
+      const strokeWidth = '2.5';
+      const shape = PIECE_SHAPES[type];
       return '<svg viewBox="0 0 45 45" xmlns="http://www.w3.org/2000/svg">' +
-        '<g fill="' + fill + '" stroke="' + stroke + '" stroke-width="1.5" stroke-linejoin="round">' +
+        '<g fill="' + fill + '" stroke="' + stroke + '" stroke-width="' + strokeWidth + '" stroke-linejoin="round" stroke-linecap="round">' +
           shape +
         '</g>' +
       '</svg>';
@@ -75,7 +89,6 @@ export default function ChessComponent({ roomCode, mySlot, opponentName, socket,
     function emitThinking(sq){
       socket.emit('partner_thinking', { code: roomCode, item: sq });
     }
-
 
     function buildBoardDom(){
       boardEl.innerHTML = '';
@@ -135,7 +148,7 @@ export default function ChessComponent({ roomCode, mySlot, opponentName, socket,
           const piece = boardState[r][f];
           if (piece && div){
             const span = document.createElement('span');
-            span.className = 'chess-piece ' + (piece.color === 'w' ? 'white' : 'black');
+            span.className = 'chess-piece';
             span.innerHTML = pieceSVG(piece.type, piece.color);
             div.appendChild(span);
           }
@@ -187,8 +200,12 @@ export default function ChessComponent({ roomCode, mySlot, opponentName, socket,
       return null;
     }
 
+    function updateTurnState(newTurn) {
+      currentTurnRef.current = newTurn;
+      setCurrentTurn(newTurn);
+    }
+
     function onSquareClick(e){
-      // Point 3: Block piece selection and moves entirely when it isn't the local player's turn based on mySlot
       if (currentTurnRef.current !== mySlot) return;
       
       if (pendingPromotion) return;
@@ -245,10 +262,9 @@ export default function ChessComponent({ roomCode, mySlot, opponentName, socket,
         overlay.classList.remove('show');
       }
       
-      // Update turn and broadcast over socket
       const newFen = game.fen();
       const nextTurn = currentTurnRef.current === 'p1' ? 'p2' : 'p1';
-      currentTurnRef.current = nextTurn;
+      updateTurnState(nextTurn);
       
       socket.emit('game_move', {
         code: roomCode,
@@ -283,80 +299,53 @@ export default function ChessComponent({ roomCode, mySlot, opponentName, socket,
       const game = gameRef.current;
       let isOver = false;
       let winnerSlot = null;
+      let draw = false;
       
       if (game.isCheckmate()){
-        const winnerColorName = game.turn() === 'w' ? 'Black' : 'White';
-        showEndModal('Checkmate', winnerColorName + ' wins');
         winnerSlot = game.turn() === 'w' ? (mySlot === 'p1' ? 'p2' : 'p1') : (mySlot === 'p1' ? 'p1' : 'p2');
         isOver = true;
-      } else if (game.isStalemate()){
-        showEndModal('Stalemate', 'The game is a draw');
+      } else if (game.isStalemate() || game.isInsufficientMaterial() || game.isThreefoldRepetition() || game.isDraw()){
         isOver = true;
-      } else if (game.isInsufficientMaterial()){
-        showEndModal('Draw', 'Insufficient material to checkmate');
-        isOver = true;
-      } else if (game.isThreefoldRepetition()){
-        showEndModal('Draw', 'Position repeated three times');
-        isOver = true;
-      } else if (game.isDraw()){
-        showEndModal('Draw', 'Fifty-move rule');
-        isOver = true;
+        draw = true;
       }
 
       if (isOver) {
         setWinner(winnerSlot);
+        setIsDraw(draw);
         socket.emit('end_game', { 
           code: roomCode, 
           winner: winnerSlot, 
-          draw: winnerSlot === null 
+          draw: draw 
         });
       }
     }
 
-    function showEndModal(title, subtitle){
-      containerRef.current.querySelector('#endTitle').textContent = title;
-      containerRef.current.querySelector('#endSubtitle').textContent = subtitle;
-      containerRef.current.querySelector('#endOverlay').classList.add('show');
-    }
-
     function updateSidePanel(){
       const game = gameRef.current;
-      const turn = game.turn();
-      const turnDot = containerRef.current.querySelector('#turnDot');
-      const turnLabel = containerRef.current.querySelector('#turnLabel');
       const statusEl = containerRef.current.querySelector('#statusLine');
       
-      if (turnDot) turnDot.className = 'chess-turn-dot' + (turn === 'b' ? ' black' : '');
-      if (turnLabel) turnLabel.textContent = (turn === 'w' ? 'White' : 'Black') + ' to move';
-
       if (statusEl) {
         if (game.isCheckmate()){
-          statusEl.textContent = 'Checkmate';
-          statusEl.className = 'chess-status-line check';
+          statusEl.textContent = 'CHECKMATE';
+          statusEl.style.color = 'var(--check)';
         } else if (game.isCheck()){
-          statusEl.textContent = 'Check';
-          statusEl.className = 'chess-status-line check';
+          statusEl.textContent = 'CHECK';
+          statusEl.style.color = 'var(--check)';
         } else if (game.isStalemate() || game.isDraw()){
-          statusEl.textContent = 'Draw';
-          statusEl.className = 'chess-status-line';
+          statusEl.textContent = 'DRAW';
+          statusEl.style.color = 'var(--ink)';
         } else {
           statusEl.textContent = '';
-          statusEl.className = 'chess-status-line';
         }
       }
-
-      const historyLength = game.history().length;
-
 
       const undoBtn = containerRef.current.querySelector('#undoBtn');
       if (undoBtn) {
         if (takebackPending) {
           undoBtn.disabled = true;
-          undoBtn.textContent = 'Waiting...';
-          undoBtn.style.opacity = '0.5';
-          undoBtn.style.cursor = 'wait';
+          undoBtn.textContent = 'WAITING...';
         } else {
-          undoBtn.textContent = 'Request Takeback';
+          undoBtn.textContent = 'TAKEBACK';
           const hist = game.history({ verbose: true });
           const myColor = mySlot === 'p1' ? 'w' : 'b';
           
@@ -366,36 +355,31 @@ export default function ChessComponent({ roomCode, mySlot, opponentName, socket,
             undoBtn.style.display = '';
             if (hist.length > 0 && hist[hist.length - 1].color === myColor) {
               undoBtn.disabled = false;
-              undoBtn.style.opacity = '1';
-              undoBtn.style.cursor = 'pointer';
             } else {
               undoBtn.disabled = true;
-              undoBtn.style.opacity = '0.5';
-              undoBtn.style.cursor = 'not-allowed';
             }
           }
         }
       }
     }
 
-    function resetGame(){
+    resetGameRef.current = () => {
       gameRef.current.reset();
       selected = null;
       legalMoves = [];
       lastMove = null;
       pendingPromotion = null;
-      currentTurnRef.current = 'p1';
-      containerRef.current.querySelector('#endOverlay').classList.remove('show');
+      takebackPending = false;
+      updateTurnState('p1');
       containerRef.current.querySelector('#promoOverlay').classList.remove('show');
       
-      // Emit reset state so both players sync
       socket.emit('game_move', {
         code: roomCode,
         move: { sourceSquare: 'reset', targetSquare: 'reset', player: mySlot },
         newGameState: { fen: gameRef.current.fen(), currentTurn: 'p1' },
       });
       render();
-    }
+    };
 
     const undoBtn = containerRef.current.querySelector('#undoBtn');
     if (undoBtn) {
@@ -441,12 +425,6 @@ export default function ChessComponent({ roomCode, mySlot, opponentName, socket,
       });
     }
 
-    const resetBtn = containerRef.current.querySelector('#resetBtn');
-    if (resetBtn) resetBtn.addEventListener('click', resetGame);
-    
-    const endNewGameBtn = containerRef.current.querySelector('#endNewGameBtn');
-    if (endNewGameBtn) endNewGameBtn.addEventListener('click', resetGame);
-
     buildBoardDom();
     render();
 
@@ -468,7 +446,7 @@ export default function ChessComponent({ roomCode, mySlot, opponentName, socket,
           }
         }
         
-        currentTurnRef.current = gameState.currentTurn;
+        updateTurnState(gameState.currentTurn);
         
         if (move && move.sourceSquare !== 'reset' && move.sourceSquare !== 'undo') {
           lastMove = { from: move.sourceSquare, to: move.targetSquare };
@@ -481,7 +459,7 @@ export default function ChessComponent({ roomCode, mySlot, opponentName, socket,
         
         if (takebackPending) {
           takebackPending = false;
-          showToast("Request expired");
+          showToast("REQUEST EXPIRED");
         }
         
         render();
@@ -493,11 +471,15 @@ export default function ChessComponent({ roomCode, mySlot, opponentName, socket,
 
     socket.on('game_state_update', handleGameStateUpdate);
 
+    const handleGameEnded = ({ winner: gameWinner, draw }) => {
+      if (draw) setIsDraw(true);
+      else setWinner(gameWinner);
+    };
+    socket.on('game_ended', handleGameEnded);
+
     const handleTakebackRequested = () => {
       if (currentTurnRef.current !== mySlot) return; 
       const overlay = containerRef.current.querySelector('#takebackOverlay');
-      const text = containerRef.current.querySelector('#takebackText');
-      if (text && opponentNameRef.current) text.textContent = `${opponentNameRef.current} wants to take back their last move.`;
       if (overlay) overlay.classList.add('show');
     };
     
@@ -511,7 +493,7 @@ export default function ChessComponent({ roomCode, mySlot, opponentName, socket,
       selected = null; legalMoves = [];
       const newHist = gameRef.current.history({verbose:true});
       lastMove = newHist.length ? { from: newHist[newHist.length-1].from, to: newHist[newHist.length-1].to } : null;
-      currentTurnRef.current = nextTurn;
+      updateTurnState(nextTurn);
       render();
       
       socket.emit('game_move', {
@@ -523,7 +505,7 @@ export default function ChessComponent({ roomCode, mySlot, opponentName, socket,
     
     const handleTakebackDeclined = () => {
       takebackPending = false;
-      showToast("Takeback declined");
+      showToast("TAKEBACK DECLINED");
       updateSidePanel();
     };
 
@@ -539,16 +521,11 @@ export default function ChessComponent({ roomCode, mySlot, opponentName, socket,
       
       if (item) {
         const wrapper = document.createElement('div');
-        wrapper.className = 'flex items-center gap-2 text-dark-accent text-sm animate-pulse';
-        
-        const dot = document.createElement('div');
-        dot.className = 'w-2 h-2 rounded-full bg-dark-accent';
-        dot.style.boxShadow = '0 0 8px #38BDF8';
+        wrapper.className = 'flex items-center justify-center gap-2 text-ink font-black text-xs uppercase animate-pulse mt-2';
         
         const textSpan = document.createElement('span');
-        textSpan.textContent = `${opponentNameRef.current || 'Partner'} is thinking...`;
+        textSpan.textContent = `${opponentNameRef.current || 'Opponent'} is thinking...`;
         
-        wrapper.appendChild(dot);
         wrapper.appendChild(textSpan);
         container.appendChild(wrapper);
       }
@@ -567,15 +544,19 @@ export default function ChessComponent({ roomCode, mySlot, opponentName, socket,
 
     return () => {
       socket.off('game_state_update', handleGameStateUpdate);
+      socket.off('game_ended', handleGameEnded);
       socket.off('takeback_requested', handleTakebackRequested);
       socket.off('takeback_accepted', handleTakebackAccepted);
       socket.off('takeback_declined', handleTakebackDeclined);
       socket.off('partner_thinking', handlePartnerThinking);
     };
-  }, [mySlot, roomCode, socket]); // Run once on mount (dependencies shouldn't change)
+  }, [mySlot, roomCode, socket]);
+
+  const isMyTurn = currentTurn === mySlot;
+  const isGameOver = winner || isDraw;
 
   return (
-    <div className="flex min-h-dvh flex-col bg-dark-base text-white font-mono" ref={containerRef}>
+    <div className="flex min-h-dvh w-full flex-col bg-[#A855F7] text-ink font-rubik relative overflow-hidden" ref={containerRef}>
       {winner === mySlot && (
         <div className="fixed inset-0 pointer-events-none z-50">
           <Confetti 
@@ -584,84 +565,125 @@ export default function ChessComponent({ roomCode, mySlot, opponentName, socket,
             recycle={false} 
             numberOfPieces={400} 
             gravity={0.15} 
+            colors={['#FC4F49', '#38BDF8', '#FDE047', '#222222', '#FDFBF7']}
           />
         </div>
       )}
 
-      {/* Header */}
-      <header className="bg-dark-panel border-b border-white/10 px-4 py-3">
-        <div className="flex items-center justify-between max-w-2xl mx-auto">
-          <h2 className="text-sm font-semibold uppercase tracking-wider">Chess</h2>
-          <button
-            onClick={onExit}
-            className="text-xs text-white/60 hover:text-white transition-colors"
-          >
-            ← Back to Lobby
-          </button>
-        </div>
+      <GameOverlay 
+        winner={winner}
+        mySlot={mySlot}
+        myName={myName}
+        opponentName={opponentName}
+        isDraw={isDraw}
+        rematchState={rematchState}
+        onRequestRematch={requestRematch}
+        onAcceptRematch={acceptRematch}
+        onExit={onExit}
+      />
+
+      <header className="flex justify-between items-center px-6 relative z-10 shrink-0 w-full pt-4 pb-2 mx-auto max-w-5xl">
+        <h2 className="font-black uppercase text-2xl tracking-tight text-cream drop-shadow-[2px_2px_0_var(--ink)]">Chess</h2>
+        <LeaveButton onClick={onExit} />
       </header>
 
-      {/* Main game area embedding the custom HTML */}
-      <main className="flex-1 flex flex-col items-center justify-center px-4 py-6">
-        <div className="chess-app-wrapper w-full max-w-4xl mx-auto">
+      <main className="flex-1 w-full max-w-5xl mx-auto flex flex-col items-center justify-center p-4 gap-6 relative z-10 pb-8">
+        
+        {/* Pills Header */}
+        <div className="flex w-full max-w-[420px] justify-between items-center z-20">
+          
+          {/* Player 1 - CORAL */}
+          <div className={`flex items-center gap-3 shrink-0 px-4 py-2 rounded-full border-[3px] border-ink bg-coral text-ink shadow-[4px_4px_0_var(--ink)] transition-all duration-200 ease-out relative ${currentTurn === 'p1' && !isGameOver ? '-translate-y-2 shadow-[8px_8px_0_var(--ink)]' : 'opacity-80 grayscale-[20%]'}`}>
+            <div className="flex items-center justify-center w-5 h-5 rounded-full bg-cream border-2 border-ink"></div>
+            <span className="font-black uppercase text-sm">{mySlot === 'p1' ? myName : opponentName}</span>
+            {currentTurn === 'p1' && !isGameOver && (
+              <div className="absolute -top-3 -right-2 bg-yellow text-ink font-black text-[10px] uppercase px-2 py-0.5 border-2 border-ink shadow-[2px_2px_0_var(--ink)] rotate-[8deg] z-10">
+                {mySlot === 'p1' ? 'YOUR TURN' : 'TURN'}
+              </div>
+            )}
+          </div>
+
+          {/* Player 2 - YELLOW */}
+          <div className={`flex items-center gap-3 shrink-0 px-4 py-2 rounded-full border-[3px] border-ink bg-yellow text-ink shadow-[4px_4px_0_var(--ink)] transition-all duration-200 ease-out relative ${currentTurn === 'p2' && !isGameOver ? '-translate-y-2 shadow-[8px_8px_0_var(--ink)]' : 'opacity-80 grayscale-[20%]'}`}>
+            <div className="flex items-center justify-center w-5 h-5 rounded-full bg-cream border-2 border-ink"></div>
+            <span className="font-black uppercase text-sm">{mySlot === 'p2' ? myName : opponentName}</span>
+            {currentTurn === 'p2' && !isGameOver && (
+              <div className="absolute -top-3 -right-2 bg-coral text-ink font-black text-[10px] uppercase px-2 py-0.5 border-2 border-ink shadow-[2px_2px_0_var(--ink)] rotate-[8deg] z-10">
+                {mySlot === 'p2' ? 'YOUR TURN' : 'TURN'}
+              </div>
+            )}
+          </div>
+
+        </div>
+
+        {/* Board Container */}
+        <div className="bg-cream border-[4px] border-ink p-3 rounded-xl shadow-[12px_12px_0_var(--ink)] w-full max-w-[420px] flex flex-col gap-3 relative z-10">
+          
+          <div className="flex justify-between items-center px-1 h-[24px]">
+             <div id="statusLine" className="font-black text-sm text-ink uppercase drop-shadow-[1px_1px_0_rgba(0,0,0,0.1)] tracking-wide"></div>
+             <button id="undoBtn" className="px-3 py-1 rounded-lg border-2 border-ink bg-brand-pink text-white font-black text-xs uppercase shadow-[2px_2px_0_var(--ink)] active:translate-x-[1px] active:translate-y-[1px] active:shadow-[1px_1px_0_var(--ink)] disabled:opacity-50 disabled:grayscale transition-all disabled:cursor-not-allowed cursor-pointer">TAKEBACK</button>
+          </div>
+
+          <div className="chess-board relative z-20" id="board" ref={boardRef}></div>
+
           <div className="chess-thinking-container" id="partnerThinkingContainer"></div>
-
-          <div className="chess-layout">
-            <div className="chess-board-card">
-              <div className="chess-board" id="board" ref={boardRef}></div>
-            </div>
-
-            <div className="chess-side">
-              <div className="chess-panel">
-                <div className="chess-turn-row">
-                  <div className="chess-turn-dot" id="turnDot"></div>
-                  <div className="chess-turn-label" id="turnLabel">White to move</div>
-                </div>
-                <div className="chess-status-line" id="statusLine"></div>
-              </div>
-
-
-
-              <div className="chess-buttons">
-                <button id="undoBtn">Request Takeback</button>
-                <button id="resetBtn">New game</button>
-              </div>
-            </div>
-          </div>
         </div>
 
-        <div className="chess-modal-overlay" id="takebackOverlay">
-          <div className="chess-modal">
-            <h2>Takeback Request</h2>
-            <p id="takebackText">Your opponent wants to take back their last move.</p>
-            <div className="chess-modal-buttons">
-              <button id="acceptTakebackBtn">Accept</button>
-              <button id="declineTakebackBtn" className="secondary">Decline</button>
-            </div>
-          </div>
-        </div>
-
-        <div className="chess-toast" id="takebackToast">
-          <span id="takebackToastText">Takeback declined.</span>
-        </div>
-
-        <div className="chess-modal-overlay" id="promoOverlay">
-          <div className="chess-modal">
-            <h2>Promote pawn</h2>
-            <p>Choose a piece</p>
-            <div className="chess-promo-options" id="promoOptions"></div>
-          </div>
-        </div>
-
-        <div className="chess-modal-overlay" id="endOverlay">
-          <div className="chess-modal">
-            <h2 id="endTitle">Checkmate</h2>
-            <p id="endSubtitle">White wins</p>
-            <button id="endNewGameBtn">New game</button>
-          </div>
-        </div>
+        {/* Info button */}
+        <button
+          onClick={() => setShowInfo(true)}
+          className="fixed bottom-6 left-6 z-50 w-12 h-12 rounded-full bg-yellow border-[3px] border-ink flex items-center justify-center shadow-[4px_4px_0_var(--ink)] active:translate-x-[2px] active:translate-y-[2px] active:shadow-[1px_1px_0_var(--ink)] transition-all cursor-pointer"
+          aria-label="How to play"
+        >
+          <span className="font-black text-2xl text-ink drop-shadow-[1px_1px_0_rgba(0,0,0,0.1)]">?</span>
+        </button>
 
       </main>
+
+      {/* Modals are managed via vanilla JS overlay for Takeback and Promo */}
+      <div className="chess-modal-overlay" id="takebackOverlay">
+        <div className="bg-cream border-[4px] border-ink rounded-xl p-6 max-w-[320px] shadow-[8px_8px_0_var(--ink)] text-center relative mx-4">
+          <h2 className="font-black text-2xl uppercase mb-3 text-ink drop-shadow-[1px_1px_0_rgba(0,0,0,0.1)]">Takeback</h2>
+          <p className="font-medium text-sm text-ink/80 leading-relaxed mb-6">
+            <span className="font-black text-ink">{opponentName || 'Opponent'}</span> wants to take back their last move.
+          </p>
+          <div className="flex gap-3 mt-2">
+            <button id="acceptTakebackBtn" className="flex-1 px-4 py-2 bg-yellow border-[3px] border-ink rounded-lg font-black text-ink shadow-[3px_3px_0_var(--ink)] active:translate-x-[1px] active:translate-y-[1px] active:shadow-[1px_1px_0_var(--ink)] cursor-pointer">ACCEPT</button>
+            <button id="declineTakebackBtn" className="flex-1 px-4 py-2 bg-brand-pink border-[3px] border-ink rounded-lg font-black text-white shadow-[3px_3px_0_var(--ink)] active:translate-x-[1px] active:translate-y-[1px] active:shadow-[1px_1px_0_var(--ink)] cursor-pointer">DECLINE</button>
+          </div>
+        </div>
+      </div>
+
+      <div className="chess-toast" id="takebackToast">
+        <span id="takebackToastText"></span>
+      </div>
+
+      <div className="chess-modal-overlay" id="promoOverlay">
+        <div className="bg-cream border-[4px] border-ink rounded-xl p-6 max-w-[320px] shadow-[8px_8px_0_var(--ink)] text-center relative mx-4">
+          <h2 className="font-black text-2xl uppercase mb-3 text-ink drop-shadow-[1px_1px_0_rgba(0,0,0,0.1)]">Promote Pawn</h2>
+          <p className="font-medium text-sm text-ink/80 mb-6">Choose a piece to promote to:</p>
+          <div className="chess-promo-options" id="promoOptions"></div>
+        </div>
+      </div>
+
+      {showInfo && (
+        <div className="fixed inset-0 z-[60] flex items-center justify-center bg-ink/70 backdrop-blur-sm p-4">
+          <div className="bg-cream border-[4px] border-ink p-6 rounded-xl shadow-[8px_8px_0_var(--ink)] max-w-sm w-full relative">
+            <button 
+              onClick={() => setShowInfo(false)}
+              className="absolute -top-4 -right-4 w-10 h-10 bg-brand-pink border-[3px] border-ink rounded-full flex items-center justify-center text-white font-black hover:bg-red-500 shadow-[2px_2px_0_var(--ink)] active:translate-x-[1px] active:translate-y-[1px] active:shadow-none cursor-pointer"
+              aria-label="Close"
+            >
+              X
+            </button>
+            <h3 className="font-black text-xl uppercase mb-3 text-ink">How to Play</h3>
+            <p className="text-sm font-medium text-ink/80 leading-relaxed">
+              Standard chess rules apply. Drag or click pieces to move. Capture the opponent&apos;s king to win!
+            </p>
+          </div>
+        </div>
+      )}
+
     </div>
   );
 }

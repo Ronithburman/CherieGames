@@ -26,7 +26,7 @@ To start both the backend server and the frontend client simultaneously, run:
 ```bash
 npm run dev
 ```
-- The **frontend web client** will be available at `http://localhost:5173`
+- The **frontend web client** will be available at `http://localhost:3000`
 - The **backend server** will be running at `http://localhost:5000`
 
 ### Building for Production

@@ -403,7 +403,7 @@ const GAME_CARDS = {
     ),
   },
 
-  // ─── 14. Wordle Duel — Green #38BDF8 ───────────────────────────
+  // ─── 14. Word Clash — Green #38BDF8 ───────────────────────────
   wordle: {
     bg: '#38BDF8',
     border: '#15803D',
@@ -479,8 +479,6 @@ export default function GameCardArt({ gameId, className = '' }) {
   const normalizedId =
     gameId === 'sliding_race' || gameId === 'sliding_coop'
       ? 'sliding'
-      : gameId === 'minesweeper_turn' || gameId === 'minesweeper_coop'
-      ? 'minesweeper'
       : gameId;
 
   const card = GAME_CARDS[normalizedId] || GAME_CARDS.chess;
@@ -505,8 +503,6 @@ export function TangCardArt({ gameId, className = '' }) {
   const normalizedId =
     gameId === 'sliding_race' || gameId === 'sliding_coop'
       ? 'sliding'
-      : gameId === 'minesweeper_turn' || gameId === 'minesweeper_coop'
-      ? 'minesweeper'
       : gameId;
 
   const card = GAME_CARDS[normalizedId] || GAME_CARDS.chess;

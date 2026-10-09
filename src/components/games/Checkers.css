@@ -1,22 +1,17 @@
-/* ─── Checkers — Board, Pieces, Selection & Animations ───────────────────── */
-
-:root {
-  --ck-board-light: var(--color-brand-blue);
-  --ck-board-dark: var(--color-dark-base);
-  --ck-gold: var(--color-dark-accent);
-  --ck-gold-soft: rgba(214, 242, 76, 0.18);
-  --ck-moss: var(--color-brand-pink);
-  --ck-panel: var(--color-dark-panel);
-  --ck-border: rgba(255, 255, 255, 0.1);
-  --ck-text-muted: rgba(255, 255, 255, 0.6);
-}
+/* ─── Checkers — Board, Pieces, Selection & Animations (Neo-Brutalist) ─────── */
 
 /* ─── Board Container ──────────────────────────────────────────────────── */
 
 .ck-board-wrapper {
   width: 100%;
-  max-width: 400px;
+  max-width: 460px;
   margin: 0 auto;
+  /* Card Chassis for the board */
+  background: var(--cream);
+  border: 3px solid var(--ink);
+  border-radius: 12px;
+  padding: 12px;
+  box-shadow: 8px 8px 0 var(--ink);
 }
 
 .ck-board {
@@ -25,11 +20,10 @@
   grid-template-rows: repeat(8, 1fr);
   width: 100%;
   aspect-ratio: 1 / 1;
-  border-radius: 0.5rem;
+  border-radius: 6px;
   overflow: hidden;
-  border: 4px solid var(--ck-border);
-  box-shadow: 0 20px 40px -20px rgba(0, 0, 0, 0.6);
-  background: var(--ck-panel);
+  border: 4px solid var(--ink);
+  background: var(--ink);
 }
 
 /* ─── Squares ──────────────────────────────────────────────────────────── */
@@ -44,16 +38,16 @@
 }
 
 .ck-square.light {
-  background: var(--ck-board-light);
+  background: var(--cream);
 }
 
 .ck-square.dark {
-  background: var(--ck-board-dark);
+  background: var(--ink);
   cursor: pointer;
 }
 
 .ck-square.dark:hover {
-  background: rgba(20, 18, 16, 0.85);
+  background: #1A1333; /* Slightly lighter ink */
 }
 
 /* Selected square highlight */
@@ -61,8 +55,8 @@
   content: "";
   position: absolute;
   inset: 0;
-  background: var(--ck-gold-soft);
-  box-shadow: inset 0 0 0 2px var(--ck-gold);
+  background: rgba(255, 203, 71, 0.2); /* Soft yellow */
+  box-shadow: inset 0 0 0 3px var(--yellow);
   z-index: 1;
   pointer-events: none;
 }
@@ -72,7 +66,7 @@
   content: "";
   position: absolute;
   inset: 0;
-  background: rgba(214, 242, 76, 0.14);
+  background: rgba(255, 255, 255, 0.1);
   z-index: 1;
   pointer-events: none;
 }
@@ -81,50 +75,52 @@
 
 .ck-coord {
   position: absolute;
-  font-size: 8px;
-  font-weight: 600;
-  font-family: var(--font-mono);
-  opacity: 0.5;
+  font-size: 9px;
+  font-weight: 800;
+  font-family: var(--font-space);
+  opacity: 0.8;
   pointer-events: none;
   z-index: 2;
 }
 
 .ck-coord.file {
-  bottom: 1px;
-  right: 3px;
+  bottom: 2px;
+  right: 4px;
 }
 
 .ck-coord.rank {
-  top: 1px;
-  left: 3px;
+  top: 2px;
+  left: 4px;
 }
 
 .ck-square.light .ck-coord {
-  color: var(--ck-board-dark);
+  color: var(--ink);
+  opacity: 0.4;
 }
 
 .ck-square.dark .ck-coord {
-  color: var(--ck-board-light);
+  color: var(--cream);
+  opacity: 0.4;
 }
 
 /* ─── Legal-Move Dots ──────────────────────────────────────────────────── */
 
 .ck-dot {
   position: absolute;
-  width: 26%;
-  height: 26%;
+  width: 28%;
+  height: 28%;
   border-radius: 50%;
-  background: var(--ck-moss);
-  opacity: 0.8;
+  background: var(--yellow);
+  border: 2px solid var(--ink);
   pointer-events: none;
   z-index: 3;
 }
 
 .ck-dot.capture {
-  width: 80%;
-  height: 80%;
-  background: transparent;
-  box-shadow: inset 0 0 0 3px var(--ck-moss);
+  width: 85%;
+  height: 85%;
+  background: rgba(255, 203, 71, 0.3);
+  border: 3px solid var(--yellow);
   border-radius: 50%;
 }
 
@@ -132,90 +128,66 @@
 
 .ck-piece {
   position: relative;
-  width: 72%;
-  height: 72%;
+  width: 76%;
+  height: 76%;
   border-radius: 50%;
+  border: 3px solid var(--ink);
   z-index: 4;
   display: flex;
   align-items: center;
   justify-content: center;
-  transition: transform 0.12s ease, box-shadow 0.12s ease;
+  transition: transform 0.15s cubic-bezier(0.34, 1.56, 0.64, 1), box-shadow 0.15s cubic-bezier(0.34, 1.56, 0.64, 1);
   pointer-events: none;
+  box-shadow: 0 4px 0 var(--ink);
 }
 
 .ck-piece.p1 {
-  background: radial-gradient(circle at 35% 35%, #e8167a, #CF005A 60%, #a00048);
-  box-shadow:
-    0 3px 6px rgba(0, 0, 0, 0.45),
-    inset 0 1px 2px rgba(255, 255, 255, 0.25);
+  background: var(--coral);
 }
 
 .ck-piece.p2 {
-  background: radial-gradient(circle at 35% 35%, #c4cca0, #38BDF8 60%, #7d8558);
-  box-shadow:
-    0 3px 6px rgba(0, 0, 0, 0.45),
-    inset 0 1px 2px rgba(255, 255, 255, 0.25);
+  background: #38BDF8; /* High contrast cyan */
 }
 
 /* Hover lift on clickable squares */
 .ck-square.dark:hover .ck-piece {
-  transform: translateY(-2px) scale(1.05);
+  transform: translateY(-2px);
+  box-shadow: 0 6px 0 var(--ink);
 }
 
 .ck-square.selected .ck-piece {
-  transform: translateY(-3px) scale(1.08);
-  box-shadow:
-    0 6px 16px rgba(0, 0, 0, 0.5),
-    inset 0 1px 2px rgba(255, 255, 255, 0.25);
+  transform: translateY(-4px) scale(1.05);
+  box-shadow: 0 8px 0 var(--ink);
+  border-color: #fff;
 }
 
 /* ─── King Crown ───────────────────────────────────────────────────────── */
 
 .ck-crown {
   position: absolute;
-  font-size: 85%;
-  line-height: 1;
-  filter: drop-shadow(0 1px 1px rgba(255, 255, 255, 0.15));
+  width: 60%;
+  height: 60%;
   z-index: 5;
+  color: var(--yellow);
+  /* we will use SVG inline in JSX, but CSS just in case */
 }
 
-.ck-piece.p1 .ck-crown {
-  color: #111;
-}
+/* ─── Mandatory capture pulse/shake ────────────────────────────────────── */
 
-.ck-piece.p2 .ck-crown {
-  color: #111;
-}
-
-/* ─── Mandatory capture pulse ──────────────────────────────────────────── */
-
+/* Uses the animate-shake from index.css, just redefining the box-shadow part */
 .ck-must-capture {
-  animation: ck-pulse 1.2s ease-in-out infinite;
-}
-
-@keyframes ck-pulse {
-  0%, 100% { box-shadow: 0 0 0 0 rgba(207, 0, 90, 0); }
-  50% { box-shadow: 0 0 0 6px rgba(207, 0, 90, 0.35); }
-}
-
-.ck-piece.p2.ck-must-capture {
-  animation: ck-pulse-blue 1.2s ease-in-out infinite;
-}
-
-@keyframes ck-pulse-blue {
-  0%, 100% { box-shadow: 0 0 0 0 rgba(162, 171, 115, 0); }
-  50% { box-shadow: 0 0 0 6px rgba(162, 171, 115, 0.35); }
+  animation: shake 0.4s cubic-bezier(0.36, 0.07, 0.19, 0.97) infinite both;
 }
 
 /* ─── Piece drop animation ─────────────────────────────────────────────── */
 
 .ck-piece-enter {
-  animation: ck-drop 0.18s ease-out;
+  animation: ck-drop 0.25s cubic-bezier(0.34, 1.56, 0.64, 1);
 }
 
 @keyframes ck-drop {
-  0% { transform: scale(0.7); opacity: 0.5; }
-  100% { transform: scale(1); opacity: 1; }
+  0% { transform: scale(0.5) translateY(-20px); opacity: 0; box-shadow: 0 0 0 var(--ink); }
+  100% { transform: scale(1) translateY(0); opacity: 1; box-shadow: 0 4px 0 var(--ink); }
 }
 
 /* ─── Responsive ───────────────────────────────────────────────────────── */
@@ -223,18 +195,32 @@
 @media (max-width: 440px) {
   .ck-board-wrapper {
     max-width: 95vw;
+    padding: 8px;
+    border-width: 2px;
+    box-shadow: 5px 5px 0 var(--ink);
+  }
+
+  .ck-board {
+    border-width: 2px;
   }
 
   .ck-coord {
-    font-size: 7px;
+    font-size: 8px;
   }
 
   .ck-piece {
-    width: 68%;
-    height: 68%;
+    width: 72%;
+    height: 72%;
+    border-width: 2px;
+    box-shadow: 0 3px 0 var(--ink);
   }
 
-  .ck-crown {
-    font-size: 75%;
+  .ck-square.dark:hover .ck-piece {
+    box-shadow: 0 4px 0 var(--ink);
+  }
+
+  .ck-square.selected .ck-piece {
+    transform: translateY(-2px) scale(1.05);
+    box-shadow: 0 5px 0 var(--ink);
   }
 }

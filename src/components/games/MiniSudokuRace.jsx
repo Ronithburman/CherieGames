@@ -1,7 +1,8 @@
 import React, { useState, useEffect, useRef, useCallback } from 'react';
+import LeaveButton from '../ui/LeaveButton';
 import Confetti from 'react-confetti';
 import { audioSynth } from '../../utils/audio';
-import './MiniSudokuRace.css';
+import { Info } from 'lucide-react';
 
 // ─── 6x6 Mini Sudoku Puzzle Generator ──────────────────────────────────────────
 
@@ -153,11 +154,7 @@ function generateMiniSudoku(seed = 12345) {
   return { puzzle: p, solution: sol };
 }
 
-function formatTime(totalSeconds) {
-  const mins = Math.floor(totalSeconds / 60);
-  const secs = totalSeconds % 60;
-  return `${mins.toString().padStart(2, '0')}:${secs.toString().padStart(2, '0')}`;
-}
+
 
 // ─── Component ────────────────────────────────────────────────────────────────
 
@@ -185,8 +182,8 @@ export default function MiniSudokuRace({
   const [progress, setProgress] = useState({ [clientId]: 0 });
   const [winner, setWinner] = useState(null);
   const [rematchState, setRematchState] = useState(null); // null | 'requesting' | 'incoming'
-  const [startTime, setStartTime] = useState(Date.now());
-  const [elapsedSeconds, setElapsedSeconds] = useState(0);
+
+  const [showInfo, setShowInfo] = useState(false);
 
   const hasStartedRef = useRef(false);
   const [windowDim, setWindowDim] = useState({
@@ -202,14 +199,7 @@ export default function MiniSudokuRace({
     return () => window.removeEventListener('resize', handleResize);
   }, []);
 
-  // Timer: increment while game is active
-  useEffect(() => {
-    if (winner) return;
-    const timer = setInterval(() => {
-      setElapsedSeconds(Math.floor((Date.now() - startTime) / 1000));
-    }, 1000);
-    return () => clearInterval(timer);
-  }, [startTime, winner]);
+
 
   const totalCells = 36;
   const filledCells = puzzle.flat().filter(v => v !== 0).length;
@@ -352,8 +342,7 @@ export default function MiniSudokuRace({
       setProgress({ [clientId]: 0 });
       setWinner(null);
       setRematchState(null);
-      setStartTime(Date.now());
-      setElapsedSeconds(0);
+
 
       if (mySlot === 'p1') {
         socket.emit('start_game', {
@@ -429,12 +418,17 @@ export default function MiniSudokuRace({
   const myProgress = progress[clientId] || 0;
   const theirClientId = Object.keys(progress).find(id => id !== clientId);
   const theirProgress = theirClientId ? progress[theirClientId] || 0 : 0;
+  
+  const p1Name = mySlot === 'p1' ? `${myName} (You)` : opponentName;
+  const p2Name = mySlot === 'p2' ? `${myName} (You)` : opponentName;
+  const p1Progress = mySlot === 'p1' ? myProgress : theirProgress;
+  const p2Progress = mySlot === 'p2' ? myProgress : theirProgress;
 
   const activeValue =
     selectedCell && grid[selectedCell.row] ? grid[selectedCell.row][selectedCell.col] : null;
 
   return (
-    <div className="flex min-h-dvh flex-col bg-dark-base text-white font-mono">
+    <div className="flex min-h-dvh w-full flex-col bg-[#0F172A] bg-[linear-gradient(to_right,#ffffff0a_1px,transparent_1px),linear-gradient(to_bottom,#ffffff0a_1px,transparent_1px)] bg-[size:40px_40px] text-ink font-rubik relative overflow-hidden select-none">
       {winner === mySlot && (
         <div className="fixed inset-0 pointer-events-none z-50">
           <Confetti
@@ -443,203 +437,212 @@ export default function MiniSudokuRace({
             recycle={false}
             numberOfPieces={400}
             gravity={0.15}
+            colors={['#FFCB47', '#FC4F49', '#FFFFFF', '#38BDF8']}
           />
         </div>
       )}
 
       {/* Header */}
-      <header className="bg-dark-panel border-b border-white/10 px-4 py-3">
-        <div className="flex items-center justify-between max-w-2xl mx-auto">
-          <div className="flex items-center gap-3">
-            <h2 className="text-sm font-semibold uppercase tracking-wider text-brand-pink flex items-center gap-1.5">
-              <span>⚡</span> Mini Sudoku (6x6)
-            </h2>
-            <span className="text-xs bg-white/10 text-white/70 px-2 py-0.5 rounded font-mono">
-              ⏱️ {formatTime(elapsedSeconds)}
-            </span>
-          </div>
-          <button
-            onClick={onExit}
-            className="text-xs text-white/60 hover:text-white transition-colors"
-          >
-            ← Back to Lobby
-          </button>
-        </div>
+      <header className="flex justify-between items-center px-6 relative z-10 shrink-0 w-full pt-6 pb-4 mx-auto max-w-5xl">
+        <h2 className="font-black uppercase text-2xl tracking-tight text-cream drop-shadow-[2px_2px_0_var(--ink)]">
+          Mini Sudoku
+        </h2>
+        <LeaveButton onClick={onExit} shadowColor="#FFFFFF" />
       </header>
 
-      {/* Dual Progress Bars */}
-      <div className="bg-dark-panel border-b border-white/10 px-4 py-3">
-        <div className="max-w-2xl mx-auto space-y-2.5">
-          <div>
-            <div className="flex justify-between text-xs text-white/70 mb-1">
-              <span className="font-semibold text-brand-pink">You ({myName})</span>
-              <span>{myProgress}%</span>
-            </div>
-            <div className="h-1.5 bg-white/10 rounded-full overflow-hidden">
-              <div
-                className="h-full bg-brand-pink transition-all duration-300"
-                style={{ width: `${myProgress}%` }}
-              />
-            </div>
-          </div>
-          <div>
-            <div className="flex justify-between text-xs text-white/70 mb-1">
-              <span className="font-semibold text-dark-accent">Partner ({opponentName})</span>
-              <span>{theirProgress}%</span>
-            </div>
-            <div className="h-1.5 bg-white/10 rounded-full overflow-hidden">
-              <div
-                className="h-full bg-dark-accent transition-all duration-300"
-                style={{ width: `${theirProgress}%` }}
-              />
-            </div>
-          </div>
-        </div>
-      </div>
+      <main className="flex-1 w-full max-w-5xl mx-auto flex flex-col items-center justify-center px-4 pt-2 pb-20 sm:pb-24 gap-4 relative z-10">
 
-      {/* Winner Banner */}
-      {winner && (
-        <div className="bg-dark-panel border-b border-white/10 px-4 py-4 text-center animate-in fade-in">
-          <h3
-            className="font-spicy text-3xl mb-1"
-            style={{ color: winner === mySlot ? '#D6F24C' : '#CF005A' }}
-          >
-            {winner === mySlot ? '🏆 You Solved It First!' : `Partner Won (${opponentName})`}
-          </h3>
-          <p className="text-xs text-white/60 mb-3">
-            Completed in <span className="text-white font-bold">{formatTime(elapsedSeconds)}</span>
-          </p>
-
-          {rematchState === null && (
-            <button
-              onClick={handleRequestRematch}
-              className="rounded-lg bg-brand-pink px-6 py-2 text-sm font-semibold uppercase tracking-wide text-white transition-all hover:opacity-90 shadow-md"
+        {/* Winner Banner */}
+        {winner && (
+          <div className="bg-cream border-[4px] border-ink p-4 rounded-xl shadow-[8px_8px_0_var(--ink)] text-center w-full max-w-[420px] mb-2 animate-in fade-in z-20">
+            <h3
+              className="font-black text-2xl uppercase mb-3 text-ink"
             >
-              Play Again
-            </button>
-          )}
+              {winner === mySlot ? '🏆 You Solved It First!' : `Partner Won (${opponentName})`}
+            </h3>
 
-          {rematchState === 'requesting' && (
-            <p className="text-sm text-white/60 animate-pulse">
-              ⏳ Waiting for partner to accept...
-            </p>
-          )}
-
-          {rematchState === 'incoming' && (
-            <div className="flex flex-col items-center gap-2">
-              <p className="text-sm font-semibold text-dark-accent">
-                Partner wants to play again!
-              </p>
+            {rematchState === null && (
               <button
                 onClick={handleRequestRematch}
-                className="rounded-lg px-6 py-2 text-sm font-semibold uppercase tracking-wide text-dark-base transition-all hover:opacity-90 shadow-md"
-                style={{ backgroundColor: '#D6F24C' }}
+                className="w-full rounded-lg bg-yellow border-[3px] border-ink px-6 py-3 text-lg font-black uppercase tracking-wide text-ink transition-all shadow-[4px_4px_0_var(--ink)] active:translate-x-[2px] active:translate-y-[2px] active:shadow-[2px_2px_0_var(--ink)] hover:bg-[#F6D56A]"
               >
-                Accept ✓ Play Again
+                Play Again
               </button>
-            </div>
-          )}
-        </div>
-      )}
+            )}
 
-      {/* Main Grid Area */}
-      <main className="flex-1 flex flex-col items-center justify-center px-4 py-5 gap-5">
-        <div className="mini-sudoku-board">
-          {grid.map((row, r) =>
-            row.map((cell, c) => {
-              const isGiven = puzzle[r][c] !== 0;
-              const key = `${r}-${c}`;
-              const isError = errors[key];
-              const isSelected = selectedCell?.row === r && selectedCell?.col === c;
+            {rematchState === 'requesting' && (
+              <p className="text-sm font-bold text-ink/70 animate-pulse mt-2">
+                ⏳ Waiting for partner to accept...
+              </p>
+            )}
 
-              // Related highlight: same row, col, or 2x3 block
-              const isSameRow = selectedCell?.row === r;
-              const isSameCol = selectedCell?.col === c;
-              const isSameBlock =
-                selectedCell &&
-                Math.floor(r / 2) === Math.floor(selectedCell.row / 2) &&
-                Math.floor(c / 3) === Math.floor(selectedCell.col / 3);
-              const isRelated = (isSameRow || isSameCol || isSameBlock) && !isSelected;
-
-              // Same digit highlight
-              const isSameDigit =
-                activeValue && cell !== 0 && cell === activeValue && !isSelected;
-
-              // 2x3 block dividers
-              const borderRClass =
-                (c + 1) % 3 === 0 && c < 5
-                  ? 'border-r-block'
-                  : c === 5
-                  ? 'border-r-none'
-                  : '';
-              const borderBClass =
-                (r + 1) % 2 === 0 && r < 5
-                  ? 'border-b-block'
-                  : r === 5
-                  ? 'border-b-none'
-                  : '';
-
-              let cellClass = `mini-sudoku-cell ${borderRClass} ${borderBClass}`;
-              if (isGiven) cellClass += ' is-given';
-              else cellClass += ' is-player';
-
-              if (isSelected) cellClass += ' is-selected';
-              else if (isError) cellClass += ' is-error';
-              else if (isSameDigit) cellClass += ' is-same-digit';
-              else if (isRelated) cellClass += ' is-related';
-
-              return (
-                <div
-                  key={key}
-                  role="button"
-                  tabIndex={0}
-                  onClick={() => handleCellClick(r, c)}
-                  className={cellClass}
-                  aria-label={`Row ${r + 1} Column ${c + 1}, Value ${cell || 'Empty'}`}
+            {rematchState === 'incoming' && (
+              <div className="flex flex-col items-center gap-2 mt-2">
+                <p className="text-sm font-black text-coral uppercase">
+                  Partner wants to play again!
+                </p>
+                <button
+                  onClick={handleRequestRematch}
+                  className="w-full rounded-lg bg-coral border-[3px] border-ink px-6 py-3 text-lg font-black uppercase tracking-wide text-white transition-all shadow-[4px_4px_0_var(--ink)] active:translate-x-[2px] active:translate-y-[2px] active:shadow-[2px_2px_0_var(--ink)] hover:bg-red-400"
                 >
-                  {cell !== 0 ? cell : ''}
-                </div>
-              );
-            })
-          )}
+                  Accept ✓
+                </button>
+              </div>
+            )}
+          </div>
+        )}
+
+        {/* Player Pills with Progress Bars */}
+        <div className="flex flex-col w-full max-w-[420px] gap-4 z-20 mx-auto">
+          
+          {/* Player 1 - CORAL */}
+          <div className="flex flex-col w-full">
+            <div className="flex items-center self-start gap-2 px-3 py-1.5 mb-2 rounded-full border-[3px] border-ink bg-cream text-ink shadow-[4px_4px_0_#FC4F49] relative z-10">
+              <div className="flex items-center justify-center w-4 h-4 rounded-full bg-coral border-[2px] border-ink"></div>
+              <span className="font-black uppercase text-[11px] sm:text-xs truncate flex-1">{p1Name}</span>
+            </div>
+            <div className="h-6 w-full bg-cream border-[3px] border-ink rounded-full overflow-hidden shadow-[4px_4px_0_#FC4F49] relative">
+              <div className="h-full bg-coral transition-all duration-300 border-r-[3px] border-ink" style={{ width: `${p1Progress}%` }}></div>
+              <span className="absolute inset-0 flex items-center justify-center text-[11px] font-black text-ink z-10 mix-blend-hard-light">
+                {p1Progress}%
+              </span>
+            </div>
+          </div>
+
+          {/* Player 2 - YELLOW */}
+          <div className="flex flex-col w-full">
+            <div className="flex items-center self-start gap-2 px-3 py-1.5 mb-2 rounded-full border-[3px] border-ink bg-cream text-ink shadow-[4px_4px_0_#F6D56A] relative z-10">
+              <div className="flex items-center justify-center w-4 h-4 rounded-full bg-yellow border-[2px] border-ink"></div>
+              <span className="font-black uppercase text-[11px] sm:text-xs truncate flex-1">{p2Name}</span>
+            </div>
+            <div className="h-6 w-full bg-cream border-[3px] border-ink rounded-full overflow-hidden shadow-[4px_4px_0_#F6D56A] relative">
+              <div className="h-full bg-yellow transition-all duration-300 border-r-[3px] border-ink" style={{ width: `${p2Progress}%` }}></div>
+              <span className="absolute inset-0 flex items-center justify-center text-[11px] font-black text-ink z-10 mix-blend-hard-light">
+                {p2Progress}%
+              </span>
+            </div>
+          </div>
+
         </div>
 
-        {/* Number Pad (1–6 + Erase) */}
-        <div className="mini-numpad">
-          {[1, 2, 3, 4, 5, 6].map(num => (
+        {/* Main Cream Panel for Game */}
+        <div className="bg-cream border-[4px] border-ink p-4 sm:p-5 rounded-2xl shadow-[8px_8px_0_#38BDF8] w-full max-w-[420px] flex flex-col gap-5 relative z-10 mt-2">
+          
+          {/* Board Grid */}
+          <div className="border-[3px] border-ink bg-ink rounded-lg overflow-hidden relative shadow-[4px_4px_0_var(--ink)]">
+            <div className="grid grid-cols-6 gap-[2px]">
+              {grid.map((row, r) =>
+                row.map((cell, c) => {
+                  const isGiven = puzzle[r][c] !== 0;
+                  const key = `${r}-${c}`;
+                  const isError = errors[key];
+                  const isSelected = selectedCell?.row === r && selectedCell?.col === c;
+
+                  const isSameRow = selectedCell?.row === r;
+                  const isSameCol = selectedCell?.col === c;
+                  const isSameBlock = selectedCell &&
+                    Math.floor(r / 2) === Math.floor(selectedCell.row / 2) &&
+                    Math.floor(c / 3) === Math.floor(selectedCell.col / 3);
+                  const isRelated = (isSameRow || isSameCol || isSameBlock) && !isSelected;
+
+                  const isSameDigit = activeValue && cell !== 0 && cell === activeValue && !isSelected;
+
+                  const addBorderRight = (c + 1) % 3 === 0 && c < 5;
+                  const addBorderBottom = (r + 1) % 2 === 0 && r < 5;
+
+                  let bgClass = 'bg-white';
+                  if (isSelected) bgClass = 'bg-yellow';
+                  else if (isError) bgClass = 'bg-coral';
+                  else if (isSameDigit) bgClass = 'bg-[#7DD3FC]';
+                  else if (isRelated) bgClass = 'bg-[#FFF8EA]'; // lighter cream
+                  else if (isGiven) bgClass = 'bg-[#EAEAEA]'; // subtle gray
+
+                  let textClass = 'text-ink font-rubik';
+                  if (isError || isSelected || isSameDigit) {
+                    textClass = 'text-ink font-black';
+                  } else if (!isGiven) {
+                    textClass = 'text-[#38BDF8] font-black'; // user entered text is blue
+                  } else {
+                    textClass = 'text-ink/60 font-bold'; // given numbers are muted
+                  }
+
+                  return (
+                    <div
+                      key={key}
+                      onClick={() => handleCellClick(r, c)}
+                      className={`w-full aspect-square flex items-center justify-center cursor-pointer text-2xl sm:text-3xl transition-colors ${bgClass} ${textClass} ${addBorderRight ? 'border-r-[4px] border-ink' : ''} ${addBorderBottom ? 'border-b-[4px] border-ink' : ''}`}
+                    >
+                      {cell !== 0 ? cell : ''}
+                    </div>
+                  );
+                })
+              )}
+            </div>
+          </div>
+
+          {/* Chunky Numpad */}
+          <div className="flex flex-col gap-3">
+            <div className="grid grid-cols-6 gap-2">
+              {[1, 2, 3, 4, 5, 6].map(num => (
+                <button
+                  key={num}
+                  disabled={!selectedCell || puzzle[selectedCell.row][selectedCell.col] !== 0 || !!winner}
+                  onClick={() => handleNumberPadClick(num)}
+                  className="h-12 sm:h-14 bg-white border-[3px] border-ink rounded-lg shadow-[4px_4px_0_var(--ink)] active:translate-x-[2px] active:translate-y-[2px] active:shadow-[2px_2px_0_var(--ink)] hover:bg-yellow flex items-center justify-center font-rubik font-black text-xl text-ink disabled:shadow-none disabled:translate-x-[4px] disabled:translate-y-[4px] disabled:bg-zinc-300 disabled:text-zinc-500 disabled:border-ink disabled:cursor-not-allowed transition-all"
+                >
+                  {num}
+                </button>
+              ))}
+            </div>
             <button
-              key={num}
-              type="button"
               disabled={!selectedCell || puzzle[selectedCell.row][selectedCell.col] !== 0 || !!winner}
-              onClick={() => handleNumberPadClick(num)}
-              className="mini-numpad-btn"
+              onClick={() => handleNumberPadClick(0)}
+              className="w-full h-12 sm:h-14 bg-coral border-[3px] border-ink rounded-lg shadow-[4px_4px_0_var(--ink)] active:translate-x-[2px] active:translate-y-[2px] active:shadow-[2px_2px_0_var(--ink)] hover:bg-red-400 flex items-center justify-center font-rubik font-black text-lg text-white disabled:shadow-none disabled:translate-x-[4px] disabled:translate-y-[4px] disabled:bg-zinc-300 disabled:text-zinc-500 disabled:border-ink disabled:cursor-not-allowed transition-all uppercase tracking-widest"
             >
-              {num}
+              ERASE
             </button>
-          ))}
-          <button
-            type="button"
-            disabled={!selectedCell || puzzle[selectedCell.row][selectedCell.col] !== 0 || !!winner}
-            onClick={() => handleNumberPadClick(0)}
-            className="mini-numpad-btn erase-btn"
-            title="Erase cell"
-          >
-            ⌫
-          </button>
+          </div>
         </div>
 
-        {/* Tip / helper notice */}
-        <div className="text-[11px] text-white/40 text-center max-w-xs">
-          Tap a cell then press <span className="text-white/70">1–6</span> or use your keyboard. Solve first to win!
-        </div>
       </main>
 
-      {/* Footer */}
-      <footer className="flex h-11 items-center justify-center bg-dark-panel border-t border-white/10">
-        <span className="text-xs text-white/40">
-          Playing as {myName} — race against {opponentName}!
-        </span>
-      </footer>
+      {/* Info Button - Bottom Left */}
+      <button
+        onClick={() => setShowInfo(true)}
+        className="fixed bottom-6 left-6 z-50 w-12 h-12 rounded-full bg-yellow border-[3px] border-ink flex items-center justify-center shadow-[4px_4px_0_#F6D56A] active:translate-x-[2px] active:translate-y-[2px] active:shadow-[1px_1px_0_#F6D56A] transition-all cursor-pointer"
+        aria-label="How to play"
+      >
+        <span className="font-black text-2xl text-ink drop-shadow-[1px_1px_0_rgba(0,0,0,0.1)]">?</span>
+      </button>
+
+      {/* Info Modal */}
+      {showInfo && (
+        <div className="fixed inset-0 z-[100] flex items-center justify-center p-4 bg-ink/70 backdrop-blur-sm">
+          <div className="bg-cream border-[4px] border-ink rounded-2xl p-6 max-w-sm w-full shadow-[8px_8px_0_var(--ink)] relative transform rotate-1">
+            <button
+              onClick={() => setShowInfo(false)}
+              className="absolute -top-4 -right-4 w-10 h-10 bg-brand-pink border-[3px] border-ink rounded-full flex items-center justify-center text-white font-black hover:bg-red-500 shadow-[2px_2px_0_var(--ink)] active:translate-x-[1px] active:translate-y-[1px] active:shadow-none cursor-pointer z-10 transition-all"
+            >
+              <span className="font-black text-xl text-white leading-none mb-1">x</span>
+            </button>
+            <h3 className="font-black text-3xl uppercase mb-4 text-ink tracking-tight">How to Play</h3>
+            <ul className="space-y-4 font-rubik font-bold text-ink/80 text-lg">
+              <li className="flex items-start gap-3">
+                <span className="text-pink-500 font-black text-2xl leading-none">1.</span>
+                <span>Select a cell and use the numpad or your keyboard to enter a digit (1-6).</span>
+              </li>
+              <li className="flex items-start gap-3">
+                <span className="text-pink-500 font-black text-2xl leading-none">2.</span>
+                <span>Each row, column, and 2x3 block must contain the digits 1-6 exactly once.</span>
+              </li>
+              <li className="flex items-start gap-3">
+                <span className="text-pink-500 font-black text-2xl leading-none">3.</span>
+                <span>Race against your opponent to fill the board correctly!</span>
+              </li>
+            </ul>
+          </div>
+        </div>
+      )}
     </div>
   );
 }

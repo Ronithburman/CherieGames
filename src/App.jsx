@@ -1,4 +1,5 @@
 import React, { useState, useEffect } from 'react';
+import { motion, AnimatePresence } from 'framer-motion';
 import Home from '@/components/Home';
 import CreateRoom from '@/components/CreateRoom';
 import EnterRoom from '@/components/EnterRoom';
@@ -183,73 +184,65 @@ export default function App() {
   // ─── Render ───────────────────────────────────────────────────────────────
 
   // Home screen — render with optional install banner
-  if (screen === 'home') {
-    return (
-      <>
-        <Home onCreateRoom={handleCreateRoom} onEnterRoom={handleEnterRoom} />
-        {canShowBanner && (
-          <InstallBanner
-            isIos={isIos}
-            onInstall={triggerInstall}
-            onDismiss={dismissBanner}
+  const getScreenComponent = () => {
+    switch (screen) {
+      case 'home':
+        return (
+          <>
+            <Home onCreateRoom={handleCreateRoom} onEnterRoom={handleEnterRoom} />
+            {canShowBanner && (
+              <InstallBanner
+                isIos={isIos}
+                onInstall={triggerInstall}
+                onDismiss={dismissBanner}
+              />
+            )}
+          </>
+        );
+      case 'create':
+        return (
+          <CreateRoom
+            roomCode={currentRoomCode}
+            onContinue={handleContinueToLobby}
+            onBack={handleLeaveRoom}
           />
-        )}
-      </>
-    );
-  }
-
-  // All other screens share the connection banner
-  const renderScreen = () => {
-    if (screen === 'create') {
-      return (
-        <CreateRoom
-          roomCode={currentRoomCode}
-          onContinue={handleContinueToLobby}
-          onBack={handleLeaveRoom}
-        />
-      );
+        );
+      case 'enter':
+        return (
+          <EnterRoom
+            initialCode={deepLinkCode}
+            onJoin={handleJoinRoom}
+            onBack={handleBackToHome}
+          />
+        );
+      case 'lobby':
+        return (
+          <RoomLobby
+            roomCode={currentRoomCode}
+            presence={presence}
+            clientId={clientId}
+            mySlot={mySlot}
+            socket={socketService.socket}
+            onLeave={handleLeaveRoom}
+            onStartGame={handleStartGame}
+          />
+        );
+      case 'game':
+        return (
+          <GameContainer
+            gameType={activeGameType}
+            roomCode={currentRoomCode}
+            mySlot={mySlot}
+            clientId={clientId}
+            presence={presence}
+            socket={socketService.socket}
+            onExit={handleExitGame}
+            initialGameState={initialGameState}
+          />
+        );
+      default:
+        return null;
     }
-
-    if (screen === 'enter') {
-      return (
-        <EnterRoom
-          initialCode={deepLinkCode}
-          onJoin={handleJoinRoom}
-          onBack={handleBackToHome}
-        />
-      );
-    }
-
-    if (screen === 'lobby') {
-      return (
-        <RoomLobby
-          roomCode={currentRoomCode}
-          presence={presence}
-          clientId={clientId}
-          mySlot={mySlot}
-          socket={socketService.socket}
-          onLeave={handleLeaveRoom}
-          onStartGame={handleStartGame}
-        />
-      );
-    }
-
-    if (screen === 'game') {
-      return (
-        <GameContainer
-          gameType={activeGameType}
-          roomCode={currentRoomCode}
-          mySlot={mySlot}
-          clientId={clientId}
-          presence={presence}
-          socket={socketService.socket}
-          onExit={handleExitGame}
-          initialGameState={initialGameState}
-        />
-      );
-    }
-
-    return null;
   };
 
   return (
@@ -257,7 +250,7 @@ export default function App() {
       {/* Connection status banner — fixed overlay, shown when socket is not connected */}
       {showConnectionBanner && (
         <div
-          className="fixed top-0 left-0 right-0 z-50 flex items-center justify-center py-1.5 text-xs font-mono font-semibold"
+          className="fixed top-0 left-0 right-0 z-[100] flex items-center justify-center py-1.5 text-xs font-mono font-semibold"
           style={{
             backgroundColor: serverConnection === 'reconnecting' ? '#78350f' : '#7f1d1d',
             color: '#fef3c7',
@@ -268,8 +261,19 @@ export default function App() {
             : '✕  Disconnected — check your connection'}
         </div>
       )}
-      {renderScreen()}
-
+      
+      <AnimatePresence mode="wait">
+        <motion.div
+          key={screen}
+          initial={{ opacity: 0, scale: 0.98, y: 15 }}
+          animate={{ opacity: 1, scale: 1, y: 0 }}
+          exit={{ opacity: 0, scale: 1.02, y: -15 }}
+          transition={{ duration: 0.3, ease: [0.22, 1, 0.36, 1] }}
+          className="w-full h-full"
+        >
+          {getScreenComponent()}
+        </motion.div>
+      </AnimatePresence>
     </>
   );
 }

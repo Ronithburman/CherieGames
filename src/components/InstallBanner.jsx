@@ -27,115 +27,65 @@ export default function InstallBanner({ isIos, onInstall, onDismiss }) {
     <div
       role="region"
       aria-label="Install app banner"
+      className="fixed bottom-4 left-4 right-4 z-[60] flex flex-col gap-3 rounded-2xl border-[3px] border-ink bg-cream p-4 font-rubik text-ink shadow-[6px_6px_0_var(--ink)]"
       style={{
-        position: 'fixed',
-        bottom: 0,
-        left: 0,
-        right: 0,
-        zIndex: 60,
         // Slide up from below
-        animation: 'pwa-banner-slide-up 280ms cubic-bezier(0.22, 1, 0.36, 1) both',
+        animation: 'pwa-banner-slide-up 350ms cubic-bezier(0.175, 0.885, 0.32, 1.275) both',
+        paddingBottom: 'max(1rem, env(safe-area-inset-bottom))',
       }}
     >
-      {/* ── Keyframes injected inline (no build-time CSS needed) ─────────── */}
+      {/* ── Keyframes injected inline ─────────── */}
       <style>{`
         @keyframes pwa-banner-slide-up {
-          from { transform: translateY(100%); opacity: 0; }
+          from { transform: translateY(150%); opacity: 0; }
           to   { transform: translateY(0);    opacity: 1; }
         }
       `}</style>
 
-      <div
-        style={{
-          backgroundColor: '#191919',
-          color: '#EFE7DB',
-          fontFamily: "'Roboto Mono', monospace",
-          fontSize: '0.8125rem',
-          lineHeight: 1.45,
-          padding: '0.875rem 1rem 0.875rem 1rem',
-          display: 'flex',
-          flexDirection: 'column',
-          gap: '0.5rem',
-          // Safe area for iPhones with home indicator
-          paddingBottom: 'max(0.875rem, env(safe-area-inset-bottom))',
-        }}
-      >
-        {/* ── Row 1: message + dismiss button ─────────────────────────── */}
-        <div style={{ display: 'flex', alignItems: 'flex-start', gap: '0.5rem' }}>
-          <span style={{ flex: 1 }}>
-            {showIosInstructions ? (
-              <>
-                Tap the{' '}
-                <strong style={{ color: '#CF005A' }}>Share</strong>
-                {' '}icon{' '}
-                <span aria-label="Share icon">⎙</span>
-                {' '}at the bottom of Safari, then tap{' '}
-                <strong style={{ color: '#CF005A' }}>"Add to Home Screen"</strong>
-                {' '}♡
-              </>
-            ) : (
-              <>
-                Add{' '}
-                <strong style={{ color: '#CF005A' }}>cherie games</strong>
-                {' '}to your home screen for quick access
-              </>
-            )}
-          </span>
+      {/* ── Row 1: message + dismiss button ─────────────────────────── */}
+      <div className="flex items-start gap-2">
+        <span className="flex-1 text-[15px] font-bold leading-tight">
+          {showIosInstructions ? (
+            <>
+              Tap the{' '}
+              <strong className="text-coral px-1">Share</strong>
+              icon{' '}
+              <span aria-label="Share icon" className="inline-block border-2 border-ink rounded px-1 text-xs">⎙</span>
+              {' '}at the bottom of Safari, then tap{' '}
+              <strong className="text-coral px-1">&quot;Add to Home Screen&quot;</strong>
+              ♡
+            </>
+          ) : (
+            <>
+              Add{' '}
+              <strong className="text-coral px-1 text-lg">cherie games</strong>
+              to your home screen for quick access.
+            </>
+          )}
+        </span>
 
-          {/* Dismiss (✕) button */}
+        {/* Dismiss (✕) button */}
+        <button
+          onClick={onDismiss}
+          aria-label="Dismiss install banner"
+          className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full border-2 border-ink bg-white shadow-[2px_2px_0_var(--ink)] transition-all active:translate-x-[2px] active:translate-y-[2px] active:shadow-none hover:bg-yellow"
+        >
+          <span className="text-xl font-black text-ink leading-none mt-[-2px]">✕</span>
+        </button>
+      </div>
+
+      {/* ── Row 2: install action (hidden once iOS instructions are shown) */}
+      {!showIosInstructions && (
+        <div className="mt-1 flex justify-end">
           <button
-            onClick={onDismiss}
-            aria-label="Dismiss install banner"
-            style={{
-              background: 'transparent',
-              border: 'none',
-              color: '#EFE7DB',
-              cursor: 'pointer',
-              fontSize: '1.1rem',
-              lineHeight: 1,
-              padding: '0 0 0 0.25rem',
-              flexShrink: 0,
-              opacity: 0.7,
-            }}
+            onClick={handleAction}
+            className="flex items-center justify-center rounded-xl border-[3px] border-ink bg-pink px-6 py-2 font-space text-[14px] font-bold uppercase tracking-widest text-ink shadow-[4px_4px_0_var(--ink)] transition-all hover:bg-coral hover:text-white active:translate-x-[4px] active:translate-y-[4px] active:shadow-none"
           >
-            ✕
+            {isIos ? 'How?' : 'Install'}
           </button>
         </div>
-
-        {/* ── Row 2: install action (hidden once iOS instructions are shown) */}
-        {!showIosInstructions && (
-          <div>
-            <button
-              onClick={handleAction}
-              style={{
-                background: '#CF005A',
-                color: '#fff',
-                border: 'none',
-                fontFamily: "'Roboto Mono', monospace",
-                fontSize: '0.75rem',
-                fontWeight: 500,
-                textTransform: 'uppercase',
-                letterSpacing: '0.05em',
-                padding: '0.4rem 0.875rem',
-                cursor: 'pointer',
-                boxShadow: '3px 3px 0px rgba(0,0,0,0.6)',
-                transition: 'transform 80ms ease, box-shadow 80ms ease',
-                WebkitTapHighlightColor: 'transparent',
-              }}
-              onPointerDown={(e) => {
-                e.currentTarget.style.transform = 'translate(1px, 1px)';
-                e.currentTarget.style.boxShadow = '2px 2px 0px rgba(0,0,0,0.6)';
-              }}
-              onPointerUp={(e) => {
-                e.currentTarget.style.transform = '';
-                e.currentTarget.style.boxShadow = '3px 3px 0px rgba(0,0,0,0.6)';
-              }}
-            >
-              {isIos ? 'How?' : 'Install'}
-            </button>
-          </div>
-        )}
-      </div>
+      )}
     </div>
   );
 }
+

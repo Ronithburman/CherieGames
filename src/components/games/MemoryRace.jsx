@@ -1,6 +1,9 @@
 import React, { useState, useEffect, useRef, useCallback } from 'react';
+import LeaveButton from '../ui/LeaveButton';
 import Confetti from 'react-confetti';
 import { audioSynth } from '../../utils/audio';
+import starCreamSvg from '../../assets/home/whitestar-v3.svg';
+import starYellowSvg from '../../assets/home/yellowstar-v3.svg';
 
 // ─── Card Helpers ─────────────────────────────────────────────────────────────
 
@@ -45,6 +48,7 @@ export default function MemoryRace({ roomCode, mySlot, clientId, myName, opponen
   const [winner, setWinner] = useState(null);
   // rematchState: null | 'requesting' (I clicked, waiting) | 'incoming' (partner clicked, I haven't)
   const [rematchState, setRematchState] = useState(null);
+  const [showInfo, setShowInfo] = useState(false);
   const [windowDim, setWindowDim] = useState({ 
     width: typeof window !== 'undefined' ? window.innerWidth : 0, 
     height: typeof window !== 'undefined' ? window.innerHeight : 0 
@@ -201,8 +205,32 @@ export default function MemoryRace({ roomCode, mySlot, clientId, myName, opponen
     socket.emit('request_rematch', { code: roomCode });
   };
 
+  const p1Name = mySlot === 'p1' ? myName : opponentName;
+  const p2Name = mySlot === 'p2' ? myName : opponentName;
+  const p1Score = mySlot === 'p1' ? myScore : theirScore;
+  const p2Score = mySlot === 'p2' ? myScore : theirScore;
+  const p1Progress = Math.round((p1Score / totalPairs) * 100) || 0;
+  const p2Progress = Math.round((p2Score / totalPairs) * 100) || 0;
+
   return (
-    <div className="flex min-h-dvh flex-col bg-dark-base text-white font-mono">
+    <div className="flex min-h-dvh flex-col bg-[#0F172A] text-ink font-rubik relative overflow-hidden">
+      
+      {/* Global Background Stars */}
+      <div className="absolute inset-0 pointer-events-none z-0">
+        <img src={starCreamSvg} alt="" className="absolute" style={{ left: '18%', top: '85%', width: '16px', transform: 'rotate(-15deg)' }} />
+        <img src={starCreamSvg} alt="" className="absolute hidden lg:block" style={{ left: '82%', top: '15%', width: '16px', transform: 'rotate(-15deg)' }} />
+        <img src={starCreamSvg} alt="" className="absolute" style={{ left: '5%', top: '65%', width: '16px', transform: 'rotate(-15deg)' }} />
+        <img src={starCreamSvg} alt="" className="absolute hidden lg:block" style={{ left: '45%', top: '75%', width: '16px', transform: 'rotate(-15deg)' }} />
+        <img src={starCreamSvg} alt="" className="absolute" style={{ left: '92%', top: '60%', width: '16px', transform: 'rotate(-15deg)' }} />
+        <img src={starCreamSvg} alt="" className="absolute" style={{ left: '12%', top: '8%', width: '16px', transform: 'rotate(-15deg)' }} />
+        <img src={starYellowSvg} alt="" className="absolute" style={{ left: '8%', top: '30%', width: '22px', transform: 'rotate(20deg)' }} />
+        <img src={starYellowSvg} alt="" className="absolute" style={{ left: '75%', top: '35%', width: '22px', transform: 'rotate(20deg)' }} />
+        <img src={starYellowSvg} alt="" className="absolute" style={{ left: '60%', top: '90%', width: '22px', transform: 'rotate(20deg)' }} />
+        <img src={starYellowSvg} alt="" className="absolute hidden lg:block" style={{ left: '80%', top: '5%', width: '22px', transform: 'rotate(20deg)' }} />
+        <img src={starYellowSvg} alt="" className="absolute hidden lg:block" style={{ left: '40%', top: '12%', width: '22px', transform: 'rotate(20deg)' }} />
+      </div>
+
+      {/* Confetti for Winner */}
       {winner === mySlot && (
         <div className="fixed inset-0 pointer-events-none z-50">
           <Confetti 
@@ -211,114 +239,171 @@ export default function MemoryRace({ roomCode, mySlot, clientId, myName, opponen
             recycle={false} 
             numberOfPieces={400} 
             gravity={0.15} 
+            colors={['#FC4F49', '#F6D56A', '#38BDF8', '#D6F24C']}
           />
         </div>
       )}
+
       {/* Header */}
-      <header className="bg-dark-panel border-b border-white/10 px-4 py-3">
-        <div className="flex items-center justify-between max-w-2xl mx-auto">
-          <h2 className="text-sm font-semibold uppercase tracking-wider">Memory Race</h2>
-          <button onClick={onExit} className="text-xs text-white/60 hover:text-white transition-colors">
-            ← Back to Lobby
-          </button>
-        </div>
+      <header className="p-4 sm:p-6 flex items-center justify-between z-10 relative">
+        <h2 className="text-xl sm:text-2xl font-black uppercase tracking-wider text-cream drop-shadow-[2px_2px_0_var(--ink)]">
+          Memory Race
+        </h2>
+        <LeaveButton onClick={onExit} shadowColor="#FFFFFF" />
       </header>
 
-      {/* Score bar */}
-      <div className="bg-dark-panel border-b border-white/10 px-4 py-3">
-        <div className="max-w-2xl mx-auto flex justify-between">
-          <div className="text-center">
-            <p className="text-xs text-white/60 uppercase tracking-wider mb-0.5">You ({myName})</p>
-            <p className="text-2xl font-bold text-brand-pink">{myScore}</p>
-          </div>
-          <div className="text-center self-center">
-            <p className="text-white/30 text-xs">{totalPairs} pairs</p>
-          </div>
-          <div className="text-center">
-            <p className="text-xs text-white/60 uppercase tracking-wider mb-0.5">Partner ({opponentName})</p>
-            <p className="text-2xl font-bold text-dark-accent">{theirScore}</p>
-          </div>
-        </div>
-      </div>
+      {/* Main Content Area */}
+      <main className="flex-1 flex flex-col items-center justify-center px-4 pt-2 pb-20 sm:pb-24 gap-4 w-full max-w-2xl mx-auto relative z-10">
+        
+        {/* Winner Banner Modal */}
+        {winner && (
+          <div className="absolute inset-0 z-50 flex items-center justify-center p-4 bg-ink/40 backdrop-blur-sm">
+            <div className="bg-cream border-[4px] border-ink p-8 rounded-2xl shadow-[12px_12px_0_#F6D56A] max-w-md w-full text-center transform animate-in fade-in zoom-in duration-300">
+              <h3 className="font-black text-4xl sm:text-5xl uppercase tracking-widest mb-6" style={{ color: winner === mySlot ? '#38BDF8' : '#FC4F49', textShadow: '3px 3px 0 var(--ink)' }}>
+                {winner === mySlot ? 'YOU WIN!' : 'PARTNER WINS!'}
+              </h3>
 
-      {/* Winner banner + rematch controls */}
-      {winner && (
-        <div className="bg-dark-panel border-b border-white/10 px-4 py-4 text-center">
-          <h3
-            className="font-spicy text-3xl mb-3"
-            style={{ color: winner === mySlot ? '#D6F24C' : '#CF005A' }}
-          >
-            {winner === mySlot ? '🏆 You Win!' : 'Partner Wins!'}
-          </h3>
+              {rematchState === null && (
+                <button
+                  onClick={handleRequestRematch}
+                  className="w-full rounded-xl bg-coral border-[3px] border-ink px-6 py-4 text-xl font-black uppercase tracking-wide text-ink transition-all shadow-[6px_6px_0_var(--ink)] active:translate-x-[2px] active:translate-y-[2px] active:shadow-[2px_2px_0_var(--ink)] hover:bg-red-400"
+                >
+                  Play Again
+                </button>
+              )}
 
-          {/* FIX: three distinct rematch states so both sides have clear feedback */}
-          {rematchState === null && (
-            <button
-              onClick={handleRequestRematch}
-              className="rounded-lg bg-brand-pink px-6 py-2 text-sm font-semibold uppercase tracking-wide text-white transition-all hover:opacity-90"
-            >
-              Play Again
-            </button>
-          )}
+              {rematchState === 'requesting' && (
+                <div className="w-full rounded-xl bg-cream border-[3px] border-ink px-6 py-4 text-xl font-black uppercase tracking-wide text-ink border-dashed">
+                  <span className="animate-pulse">Waiting for partner...</span>
+                </div>
+              )}
 
-          {rematchState === 'requesting' && (
-            <p className="text-sm text-white/60 animate-pulse">
-              ⏳ Waiting for partner to accept...
-            </p>
-          )}
-
-          {rematchState === 'incoming' && (
-            <div className="flex flex-col items-center gap-3">
-              <p className="text-sm font-semibold" style={{ color: '#D6F24C' }}>
-                Partner wants to play again!
-              </p>
-              <button
-                onClick={handleAcceptRematch}
-                className="rounded-lg px-6 py-2 text-sm font-semibold uppercase tracking-wide text-dark-base transition-all hover:opacity-90"
-                style={{ backgroundColor: '#D6F24C' }}
-              >
-                Accept ✓ Play Again
-              </button>
+              {rematchState === 'incoming' && (
+                <div className="flex flex-col gap-4">
+                  <p className="text-lg font-black uppercase text-ink">Partner wants a rematch!</p>
+                  <button
+                    onClick={handleAcceptRematch}
+                    className="w-full rounded-xl bg-yellow border-[3px] border-ink px-6 py-4 text-xl font-black uppercase tracking-wide text-ink transition-all shadow-[6px_6px_0_var(--ink)] active:translate-x-[2px] active:translate-y-[2px] active:shadow-[2px_2px_0_var(--ink)] hover:bg-yellow/80"
+                  >
+                    Accept Rematch
+                  </button>
+                </div>
+              )}
             </div>
-          )}
-        </div>
-      )}
+          </div>
+        )}
 
-      {/* Card grid */}
-      <main className="flex-1 flex items-center justify-center px-4 py-6">
-        <div className="grid grid-cols-4 sm:grid-cols-5 gap-2 sm:gap-3 max-w-sm sm:max-w-md w-full">
-          {cards.map(card => (
-            <button
-              key={card.id}
-              onClick={() => handleCardClick(card.id)}
-              disabled={card.isMatched || card.isFlipped || isChecking || !!winner}
-              className="aspect-square w-full h-full rounded-xl flex items-center justify-center text-2xl sm:text-3xl font-bold transition-all duration-300 select-none border-2"
-              style={{
-                backgroundColor: card.isMatched
-                  ? 'rgba(214, 242, 76, 0.15)'
-                  : card.isFlipped
-                  ? 'rgba(255,255,255,0.1)'
-                  : 'rgba(255,255,255,0.07)',
-                borderColor: card.isMatched
-                  ? '#D6F24C'
-                  : card.isFlipped
-                  ? 'rgba(255,255,255,0.3)'
-                  : 'rgba(255,255,255,0.15)',
-                transform: card.isFlipped ? 'scale(1.05)' : 'scale(1)',
-              }}
-            >
-              {(card.isFlipped || card.isMatched) ? card.emoji : '?'}
-            </button>
-          ))}
+        {/* Player Pills with Progress Bars */}
+        <div className="flex flex-col w-full max-w-[420px] gap-4 z-20 mx-auto">
+          
+          {/* Player 1 - CORAL */}
+          <div className="flex flex-col w-full">
+            <div className="flex items-center self-start gap-2 px-3 py-1.5 mb-2 rounded-full border-[3px] border-ink bg-cream text-ink shadow-[4px_4px_0_#FC4F49] relative z-10">
+              <div className="flex items-center justify-center w-4 h-4 rounded-full bg-coral border-[2px] border-ink"></div>
+              <span className="font-black uppercase text-[11px] sm:text-xs truncate flex-1">{p1Name} {mySlot === 'p1' ? '(YOU)' : ''}</span>
+            </div>
+            <div className="h-6 w-full bg-cream border-[3px] border-ink rounded-full overflow-hidden shadow-[4px_4px_0_#FC4F49] relative">
+              <div className="h-full bg-coral transition-all duration-300 border-r-[3px] border-ink" style={{ width: `${p1Progress}%` }}></div>
+              <span className="absolute inset-0 flex items-center justify-center text-[11px] font-black text-ink z-10 mix-blend-hard-light">
+                {p1Progress}%
+              </span>
+            </div>
+          </div>
+
+          {/* Player 2 - YELLOW */}
+          <div className="flex flex-col w-full">
+            <div className="flex items-center self-start gap-2 px-3 py-1.5 mb-2 rounded-full border-[3px] border-ink bg-cream text-ink shadow-[4px_4px_0_#F6D56A] relative z-10">
+              <div className="flex items-center justify-center w-4 h-4 rounded-full bg-yellow border-[2px] border-ink"></div>
+              <span className="font-black uppercase text-[11px] sm:text-xs truncate flex-1">{p2Name} {mySlot === 'p2' ? '(YOU)' : ''}</span>
+            </div>
+            <div className="h-6 w-full bg-cream border-[3px] border-ink rounded-full overflow-hidden shadow-[4px_4px_0_#F6D56A] relative">
+              <div className="h-full bg-yellow transition-all duration-300 border-r-[3px] border-ink" style={{ width: `${p2Progress}%` }}></div>
+              <span className="absolute inset-0 flex items-center justify-center text-[11px] font-black text-ink z-10 mix-blend-hard-light">
+                {p2Progress}%
+              </span>
+            </div>
+          </div>
+
+        </div>
+
+        {/* Main Cream Panel for Game */}
+        <div className="bg-cream border-[4px] border-ink p-4 sm:p-5 rounded-2xl shadow-[8px_8px_0_#38BDF8] w-full max-w-[420px] flex flex-col items-center relative z-10">
+          <div className="grid grid-cols-4 sm:grid-cols-5 gap-2 sm:gap-3 w-full">
+            {cards.map(card => (
+              <button
+                key={card.id}
+                onClick={() => handleCardClick(card.id)}
+                disabled={card.isMatched || card.isFlipped || isChecking || !!winner}
+                className="group w-full aspect-square bg-transparent [perspective:1000px] outline-none disabled:cursor-default"
+              >
+                <div
+                  className={`relative w-full h-full transition-transform duration-[500ms] [transform-style:preserve-3d] ${
+                    card.isFlipped || card.isMatched ? '[transform:rotateY(180deg)]' : ''
+                  }`}
+                  style={{
+                    transitionTimingFunction: 'cubic-bezier(0.34, 1.56, 0.64, 1)'
+                  }}
+                >
+                  {/* Front Face (Question Mark) */}
+                  <div 
+                    className="absolute inset-0 w-full h-full rounded-xl border-[3px] border-ink bg-[#38BDF8] group-hover:bg-[#25A9E8] group-active:translate-x-[2px] group-active:translate-y-[2px] shadow-[4px_4px_0_var(--ink)] group-active:shadow-[1px_1px_0_var(--ink)] transition-all flex items-center justify-center [backface-visibility:hidden]"
+                  >
+                    <span className="font-black text-ink text-3xl sm:text-4xl drop-shadow-[2px_2px_0_rgba(255,255,255,0.4)] select-none">?</span>
+                  </div>
+
+                  {/* Back Face (Emoji) */}
+                  <div 
+                    className={`absolute inset-0 w-full h-full rounded-xl border-[3px] border-ink bg-cream flex items-center justify-center [backface-visibility:hidden] [transform:rotateY(180deg)] transition-all duration-300 select-none ${
+                      card.isMatched 
+                        ? 'opacity-50 shadow-[2px_2px_0_var(--ink)]' 
+                        : 'shadow-[4px_4px_0_var(--ink)]'
+                    }`}
+                  >
+                    <span className="text-3xl sm:text-4xl pointer-events-none">
+                      {card.emoji}
+                    </span>
+                  </div>
+                </div>
+              </button>
+            ))}
+          </div>
         </div>
       </main>
 
-      {/* Footer */}
-      <footer className="flex h-12 items-center justify-center bg-dark-panel border-t border-white/10">
-        <span className="text-xs text-white/40">
-          Find matching pairs — whoever matches the most wins!
-        </span>
-      </footer>
+      {/* Info Button - Bottom Left */}
+      <button
+        onClick={() => setShowInfo(true)}
+        className="fixed bottom-6 left-6 z-50 w-12 h-12 rounded-full bg-yellow border-[3px] border-ink flex items-center justify-center shadow-[4px_4px_0_#F6D56A] active:translate-x-[2px] active:translate-y-[2px] active:shadow-[1px_1px_0_#F6D56A] transition-all cursor-pointer"
+        aria-label="How to play"
+      >
+        <span className="font-black text-2xl text-ink drop-shadow-[1px_1px_0_rgba(0,0,0,0.1)]">?</span>
+      </button>
+
+      {/* Info Modal */}
+      {showInfo && (
+        <div className="fixed inset-0 z-[100] flex items-center justify-center p-4 bg-ink/50 backdrop-blur-sm">
+          <div className="bg-cream border-[4px] border-ink p-6 rounded-2xl w-full max-w-sm relative shadow-[8px_8px_0_#38BDF8] animate-in zoom-in-95 duration-200">
+            <button
+              onClick={() => setShowInfo(false)}
+              className="absolute -top-4 -right-4 w-10 h-10 bg-coral border-[3px] border-ink rounded-full flex items-center justify-center text-white font-black text-xl shadow-[2px_2px_0_var(--ink)] active:translate-x-[2px] active:translate-y-[2px] active:shadow-none z-10"
+            >
+              ×
+            </button>
+            <h3 className="font-black text-2xl uppercase text-ink mb-4">How to Play</h3>
+            <ul className="space-y-3 font-bold text-ink/80 text-sm">
+              <li className="flex items-start gap-2">
+                <span className="text-coral">1.</span> Find matching pairs of cards.
+              </li>
+              <li className="flex items-start gap-2">
+                <span className="text-yellow">2.</span> It&apos;s a race! You don&apos;t have to wait for your partner.
+              </li>
+              <li className="flex items-start gap-2">
+                <span className="text-coral">3.</span> Whoever matches the most pairs wins!
+              </li>
+            </ul>
+          </div>
+        </div>
+      )}
     </div>
   );
 }

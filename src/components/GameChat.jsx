@@ -1,7 +1,7 @@
 import React, { useState, useEffect, useRef } from 'react';
 import { MessageCircle, X, Send } from 'lucide-react';
 
-export default function GameChat({ roomCode, socket }) {
+export default function GameChat({ roomCode, socket, isDarkTheme }) {
   const [isOpen, setIsOpen] = useState(false);
   const [text, setText] = useState('');
   const [incomingMessage, setIncomingMessage] = useState(null);
@@ -114,11 +114,11 @@ export default function GameChat({ roomCode, socket }) {
         <div
           onClick={handleBubbleClick}
           title="Tap to dismiss"
-          className={`pointer-events-auto mb-2 max-w-[240px] sm:max-w-[280px] cursor-pointer rounded-2xl rounded-br-sm border border-white/15 bg-dark-panel px-3.5 py-2 shadow-2xl text-left ${
-            isFading ? 'opacity-0 transition-opacity duration-200' : 'opacity-100'
-          }`}
+          className={`pointer-events-auto mb-3 max-w-[240px] sm:max-w-[280px] cursor-pointer rounded-2xl rounded-br-none border-[3px] bg-cream px-3.5 py-2 text-left font-rubik ${
+            isDarkTheme ? 'border-cream shadow-[4px_4px_0_var(--cream)]' : 'border-ink shadow-[4px_4px_0_var(--ink)]'
+          } ${isFading ? 'opacity-0 transition-opacity duration-200' : 'opacity-100'}`}
         >
-          <p className="text-xs text-white/90 break-words leading-relaxed font-mono">
+          <p className="text-sm font-bold text-ink break-words leading-tight">
             {incomingMessage}
           </p>
         </div>
@@ -128,7 +128,9 @@ export default function GameChat({ roomCode, socket }) {
       {isOpen && (
         <form
           onSubmit={handleSend}
-          className="pointer-events-auto mb-2 flex items-center gap-1.5 rounded-full border border-white/15 bg-dark-panel p-1.5 pl-3.5 shadow-2xl"
+          className={`pointer-events-auto mb-3 flex items-center gap-2 rounded-full border-[3px] bg-cream p-1.5 pl-4 ${
+            isDarkTheme ? 'border-cream shadow-[4px_4px_0_var(--cream)]' : 'border-ink shadow-[4px_4px_0_var(--ink)]'
+          }`}
         >
           <input
             ref={inputRef}
@@ -136,17 +138,17 @@ export default function GameChat({ roomCode, socket }) {
             value={text}
             onChange={(e) => setText(e.target.value)}
             maxLength={160}
-            placeholder="Discreet message..."
-            className="w-44 sm:w-56 bg-transparent text-xs text-white placeholder-white/40 focus:outline-none font-mono"
+            placeholder="Shout something..."
+            className="w-44 sm:w-56 bg-transparent text-sm font-bold text-ink placeholder-ink/40 focus:outline-none font-rubik"
           />
           <button
             type="submit"
             disabled={!text.trim()}
-            className="flex h-7 w-7 items-center justify-center rounded-full bg-white/15 text-white hover:bg-white/25 active:scale-95 disabled:opacity-30 disabled:pointer-events-none transition-all"
+            className="flex h-8 w-8 items-center justify-center rounded-full bg-pink border-2 border-ink text-ink hover:bg-coral active:translate-y-[2px] disabled:opacity-50 disabled:active:translate-y-0 transition-all"
             title="Send"
             aria-label="Send message"
           >
-            <Send className="w-3.5 h-3.5" />
+            <Send className="w-4 h-4 ml-0.5" strokeWidth={3} />
           </button>
         </form>
       )}
@@ -155,16 +157,20 @@ export default function GameChat({ roomCode, socket }) {
       <button
         type="button"
         onClick={handleFabClick}
-        className={`pointer-events-auto flex h-10 w-10 items-center justify-center rounded-full border border-white/15 bg-dark-panel text-white/80 shadow-lg hover:text-white active:scale-95 transition-all ${
-          hasActiveOverlay ? 'border-white/30 text-white' : ''
+        className={`pointer-events-auto flex h-12 w-12 items-center justify-center rounded-full border-[3px] text-ink transition-transform active:translate-y-[2px] active:translate-x-[2px] ${
+          isDarkTheme 
+            ? 'border-cream shadow-[4px_4px_0_var(--cream)] active:shadow-[2px_2px_0_var(--cream)]' 
+            : 'border-ink shadow-[4px_4px_0_var(--ink)] active:shadow-[2px_2px_0_var(--ink)]'
+        } ${
+          hasActiveOverlay ? 'bg-coral hover:bg-pink' : 'bg-yellow hover:bg-cream'
         }`}
         title={hasActiveOverlay ? 'Dismiss / panic hide' : 'Open in-game chat'}
         aria-label={hasActiveOverlay ? 'Dismiss chat' : 'Open chat'}
       >
         {hasActiveOverlay ? (
-          <X className="w-4 h-4" />
+          <X className="w-6 h-6" strokeWidth={3} />
         ) : (
-          <MessageCircle className="w-4 h-4" />
+          <MessageCircle className="w-6 h-6" strokeWidth={3} />
         )}
       </button>
     </div>

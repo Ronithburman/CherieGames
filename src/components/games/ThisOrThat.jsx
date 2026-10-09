@@ -1,4 +1,5 @@
 import React, { useState, useEffect, useMemo, useRef, useCallback } from 'react';
+import LeaveButton from '../ui/LeaveButton';
 import Confetti from 'react-confetti';
 import {
   Heart,
@@ -6,14 +7,15 @@ import {
   ArrowRight,
   RotateCcw,
   Sparkles,
-  CheckCircle2,
   Lock,
   Flame,
   Check,
+  Info,
+  X,
+  CheckCircle2
 } from 'lucide-react';
 import { audioSynth } from '../../utils/audio';
 import { CATEGORIES, QUESTIONS } from '../../data/thisOrThatQuestions';
-import './ThisOrThat.css';
 
 /**
  * Seeded shuffle to ensure both partners see the exact same randomized questions
@@ -46,8 +48,6 @@ export default function ThisOrThat({
   onExit,
   initialGameState,
 }) {
-  // ─── Setup State (Categories & Round Count) ──────────────────────────────
-  // ─── Setup State (Categories & Round Count) ──────────────────────────────
   const [selectedCategories, setSelectedCategories] = useState(() => {
     return initialGameState?.config?.categories || ['fun', 'deep', 'spicy', 'random'];
   });
@@ -55,7 +55,6 @@ export default function ThisOrThat({
     return initialGameState?.config?.roundLimit ?? 10;
   });
 
-  // ─── Game Session State ──────────────────────────────────────────────────
   const [stage, setStage] = useState(() => {
     if (initialGameState?.status) return initialGameState.status;
     return 'setup'; // 'setup' | 'playing' | 'revealed' | 'ended'
@@ -64,30 +63,24 @@ export default function ThisOrThat({
   const [seed, setSeed] = useState(() => initialGameState?.config?.seed || Date.now());
   const [roundIndex, setRoundIndex] = useState(() => initialGameState?.roundIndex || 0);
 
-  // Locked flags for current round
   const [partnerLocked, setPartnerLocked] = useState(
     () => (mySlot === 'p1' ? initialGameState?.locked?.p2 : initialGameState?.locked?.p1) || false
   );
   const [myPick, setMyPick] = useState(null);
+  const [revealedResult, setRevealedResult] = useState(null); 
 
-  // Reveal data for current round
-  const [revealedResult, setRevealedResult] = useState(null); // { p1Pick, p2Pick, matched }
-
-  // Running match stats
   const [matches, setMatches] = useState(() => initialGameState?.matches || 0);
   const [totalAnswered, setTotalAnswered] = useState(() => initialGameState?.totalAnswered || 0);
   const [_history, setHistory] = useState(() => initialGameState?.history || []);
 
-  // Guard against multiple clicks advancing a round
   const [isAdvancing, setIsAdvancing] = useState(false);
+  const [showInfoModal, setShowInfoModal] = useState(false);
 
-  // Window dimensions for Confetti
   const [windowDim, setWindowDim] = useState({
     width: typeof window !== 'undefined' ? window.innerWidth : 0,
     height: typeof window !== 'undefined' ? window.innerHeight : 0,
   });
 
-  // Confetti trigger
   const [showConfetti, setShowConfetti] = useState(false);
   const confettiTimeoutRef = useRef(null);
 
@@ -99,7 +92,6 @@ export default function ThisOrThat({
     return () => window.removeEventListener('resize', handleResize);
   }, []);
 
-  // Shuffled questions list based on active categories and seed
   const sessionQuestions = useMemo(() => {
     return getSeededQuestions(selectedCategories, seed);
   }, [selectedCategories, seed]);
@@ -107,11 +99,9 @@ export default function ThisOrThat({
   const currentQuestion = sessionQuestions[roundIndex % sessionQuestions.length];
   const isLastQuestion = typeof roundLimit === 'number' && roundIndex + 1 >= roundLimit;
 
-  // ─── Socket Synchronization ──────────────────────────────────────────────
   useEffect(() => {
     if (!socket || !roomCode) return;
 
-    // Check if there is an active session or setup config already on mount or reconnect
     socket.emit('tot_get_state', { code: roomCode }, (res) => {
       if (res?.ok && res.state) {
         const s = res.state;
@@ -143,17 +133,11 @@ export default function ThisOrThat({
       }
     });
 
-    // Real-time setup settings sync (categories & round limit)
     const handleSettingsUpdated = ({ categories: newCats, roundLimit: newLimit }) => {
-      if (Array.isArray(newCats) && newCats.length > 0) {
-        setSelectedCategories(newCats);
-      }
-      if (newLimit !== undefined) {
-        setRoundLimit(newLimit);
-      }
+      if (Array.isArray(newCats) && newCats.length > 0) setSelectedCategories(newCats);
+      if (newLimit !== undefined) setRoundLimit(newLimit);
     };
 
-    // Shared stage change (e.g. returning to setup together)
     const handleStageChanged = ({ stage: newStage }) => {
       if (newStage) {
         setStage(newStage);
@@ -168,7 +152,6 @@ export default function ThisOrThat({
       }
     };
 
-    // Game started listener
     const handleGameStarted = ({ config, roundIndex: idx }) => {
       setShowConfetti(false);
       if (confettiTimeoutRef.current) clearTimeout(confettiTimeoutRef.current);
@@ -188,7 +171,6 @@ export default function ThisOrThat({
       setStage('playing');
     };
 
-    // Partner locked in listener (WITHOUT revealing their choice)
     const handleLockedUpdate = ({ slot }) => {
       const oppSlot = mySlot === 'p1' ? 'p2' : 'p1';
       if (slot === oppSlot) {
@@ -197,7 +179,6 @@ export default function ThisOrThat({
       }
     };
 
-    // Simultaneous reveal listener
     const handleReveal = ({ roundIndex: _rIdx, p1Pick, p2Pick, matched, matches: m, totalAnswered: t }) => {
       setRevealedResult({ p1Pick, p2Pick, matched });
       setMatches(m);
@@ -217,7 +198,6 @@ export default function ThisOrThat({
       }
     };
 
-    // Next round listener
     const handleNextRound = ({ roundIndex: nextIdx, matches: m, totalAnswered: t }) => {
       setShowConfetti(false);
       if (confettiTimeoutRef.current) clearTimeout(confettiTimeoutRef.current);
@@ -231,7 +211,6 @@ export default function ThisOrThat({
       setStage('playing');
     };
 
-    // Session ended listener
     const handleSessionEnded = ({ matches: m, totalAnswered: t, history: h }) => {
       setMatches(m);
       setTotalAnswered(t);
@@ -264,12 +243,10 @@ export default function ThisOrThat({
     };
   }, [socket, roomCode, mySlot]);
 
-  // ─── Actions ─────────────────────────────────────────────────────────────
-
   const handleToggleCategory = (catId) => {
     let nextCats;
     if (selectedCategories.includes(catId)) {
-      if (selectedCategories.length === 1) return; // Keep at least one selected
+      if (selectedCategories.length === 1) return;
       nextCats = selectedCategories.filter((id) => id !== catId);
     } else {
       nextCats = [...selectedCategories, catId];
@@ -336,8 +313,6 @@ export default function ThisOrThat({
     });
   }, [socket, roomCode, isAdvancing, roundIndex]);
 
-  // On the final question, automatically transition to results screen after
-  // giving players 4 seconds to view the outcome and celebrate
   useEffect(() => {
     if (stage === 'revealed' && isLastQuestion) {
       const timer = setTimeout(() => {
@@ -348,11 +323,9 @@ export default function ThisOrThat({
   }, [stage, isLastQuestion, handleNextQuestion]);
 
   const handleOpenChat = () => {
-    // Trigger GameChat panel to open immediately
     window.dispatchEvent(new CustomEvent('open_game_chat'));
   };
 
-  // Helper labels
   const matchPercentage =
     totalAnswered > 0 ? Math.round((matches / totalAnswered) * 100) : 0;
 
@@ -366,484 +339,424 @@ export default function ThisOrThat({
   const oppPickOption =
     revealedResult ? (mySlot === 'p1' ? revealedResult.p2Pick : revealedResult.p1Pick) : null;
 
-  // ─── Render: Setup Stage ─────────────────────────────────────────────────
-  if (stage === 'setup') {
-    return (
-      <div className="flex min-h-dvh flex-col bg-dark-base text-white font-mono select-none px-4 py-6">
-        <div className="w-full max-w-md mx-auto my-auto flex flex-col gap-6">
-          {/* Header */}
-          <div className="text-center space-y-2">
-            <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-brand-pink/15 text-brand-pink border border-brand-pink/30 text-xs font-semibold tracking-wider uppercase">
-              <Sparkles size={14} />
-              Couples Game
-            </div>
-            <h1 className="text-2xl sm:text-3xl font-bold tracking-tight text-white">
-              This or That <span className="text-brand-pink">💖</span>
-            </h1>
-            <p className="text-xs sm:text-sm text-white/60 max-w-xs mx-auto leading-relaxed">
-              Pick secretly, reveal together, and find out how in sync you two really are!
-            </p>
-          </div>
-
-          {/* Category Selection */}
-          <div className="rounded-xl border border-white/10 bg-dark-panel p-4 space-y-3 shadow-lg">
-            <div className="flex items-center justify-between">
-              <span className="text-xs uppercase tracking-wider text-white/70 font-semibold">
-                Categories to Include
-              </span>
-              <span className="text-[11px] text-brand-pink font-medium flex items-center gap-1.5">
-                <span className="inline-block w-1.5 h-1.5 rounded-full bg-brand-pink animate-pulse" />
-                <span>Synced with {opponentName}</span>
-              </span>
-            </div>
-
-            <div className="grid grid-cols-1 gap-2.5">
-              {CATEGORIES.map((cat) => {
-                const isSelected = selectedCategories.includes(cat.id);
-                return (
-                  <button
-                    key={cat.id}
-                    type="button"
-                    onClick={() => handleToggleCategory(cat.id)}
-                    className={`flex items-center justify-between p-3 rounded-lg border text-left transition-all cursor-pointer ${
-                      isSelected
-                        ? 'border-brand-pink bg-brand-pink/10 text-white shadow-sm'
-                        : 'border-white/10 bg-dark-base/60 text-white/50 hover:border-white/20'
-                    }`}
-                  >
-                    <div className="flex items-center gap-3">
-                      <span className="text-xl">{cat.emoji}</span>
-                      <div>
-                        <div className="text-xs font-semibold text-white">
-                          {cat.label}
-                        </div>
-                        <div className="text-[10px] text-white/50 mt-0.5">
-                          {cat.description}
-                        </div>
-                      </div>
-                    </div>
-                    <div
-                      className={`h-5 w-5 rounded flex items-center justify-center border transition-colors ${
-                        isSelected
-                          ? 'border-brand-pink bg-brand-pink text-white'
-                          : 'border-white/20 bg-transparent'
-                      }`}
-                    >
-                      {isSelected && <Check size={12} strokeWidth={3} />}
-                    </div>
-                  </button>
-                );
-              })}
-            </div>
-          </div>
-
-          {/* Round Length Selection */}
-          <div className="rounded-xl border border-white/10 bg-dark-panel p-4 space-y-3 shadow-lg">
-            <span className="text-xs uppercase tracking-wider text-white/70 font-semibold">
-              Session Length
-            </span>
-            <div className="grid grid-cols-3 gap-2">
-              {[
-                { label: '10 Qs', val: 10, sub: 'Quick' },
-                { label: '20 Qs', val: 20, sub: 'Standard' },
-                { label: 'Endless', val: 'endless', sub: 'No limit' },
-              ].map((opt) => (
-                <button
-                  key={opt.label}
-                  type="button"
-                  onClick={() => handleSelectRoundLimit(opt.val)}
-                  className={`py-2.5 px-2 rounded-lg border text-center transition-all cursor-pointer ${
-                    roundLimit === opt.val
-                      ? 'border-brand-pink bg-brand-pink/15 text-white font-semibold'
-                      : 'border-white/10 bg-dark-base/60 text-white/50 hover:border-white/20'
-                  }`}
-                >
-                  <div className="text-xs text-white font-medium">{opt.label}</div>
-                  <div className="text-[10px] text-white/40 mt-0.5">{opt.sub}</div>
-                </button>
-              ))}
-            </div>
-          </div>
-
-          {/* Start button & Exit */}
-          <div className="flex flex-col gap-2.5 pt-2">
-            <button
-              onClick={handleStartSession}
-              disabled={selectedCategories.length === 0}
-              className="w-full py-3.5 px-4 rounded-xl bg-brand-pink hover:bg-brand-pink/90 text-white font-semibold text-sm transition-all shadow-lg hover:shadow-brand-pink/20 uppercase tracking-wider cursor-pointer active:scale-98 disabled:opacity-40 disabled:pointer-events-none flex items-center justify-center gap-2"
-            >
-              <Heart size={16} fill="currentColor" />
-              <span>Start Session Together</span>
-            </button>
-            <button
-              onClick={onExit}
-              className="py-2.5 text-xs text-white/50 hover:text-white transition-colors text-center"
-            >
-              ← Back to Lobby
-            </button>
-          </div>
-        </div>
-      </div>
-    );
-  }
-
-  // ─── Render: Session Ended Summary Stage ─────────────────────────────────
-  if (stage === 'ended') {
-    let verdict = 'In sync & sparking chemistry! 💕';
-    let verdictEmoji = '✨';
-    if (matchPercentage >= 90) {
-      verdict = 'True soulmates on the exact same wavelength!';
-      verdictEmoji = '🌟';
-    } else if (matchPercentage >= 70) {
-      verdict = 'Deeply aligned with romantic sparks flying!';
-      verdictEmoji = '💖';
-    } else if (matchPercentage >= 50) {
-      verdict = 'Opposites attract — keeping love fun and adventurous!';
-      verdictEmoji = '🔥';
-    } else {
-      verdict = 'Endless playful debates and exciting differences ahead!';
-      verdictEmoji = '🥂';
-    }
-
-    return (
-      <div className="flex min-h-dvh flex-col bg-dark-base text-white font-mono select-none px-4 py-6 justify-center items-center">
-        {showConfetti && (
-          <Confetti
-            width={windowDim.width}
-            height={windowDim.height}
-            recycle={false}
-            numberOfPieces={160}
-          />
-        )}
-        <div className="w-full max-w-sm rounded-2xl border border-white/10 bg-dark-panel p-6 text-center space-y-6 shadow-2xl tot-reveal-pop">
-          <div className="flex h-16 w-16 mx-auto items-center justify-center rounded-full bg-brand-pink/15 text-3xl">
-            {verdictEmoji}
-          </div>
-
-          <div className="space-y-1.5">
-            <h2 className="text-xl font-bold text-white">Session Complete!</h2>
-            <p className="text-xs text-white/60">{verdict}</p>
-          </div>
-
-          {/* Score display */}
-          <div className="rounded-xl border border-white/10 bg-dark-base p-4 space-y-2">
-            <div className="text-4xl font-bold text-brand-pink tracking-tight">
-              {matchPercentage}%
-            </div>
-            <div className="text-xs text-white/70 font-semibold tracking-wide">
-              {matches} of {totalAnswered} Questions Matched 💕
-            </div>
-            <div className="w-full bg-white/10 h-2 rounded-full overflow-hidden mt-2">
-              <div
-                className="bg-brand-pink h-full rounded-full transition-all duration-700"
-                style={{ width: `${matchPercentage}%` }}
-              />
-            </div>
-          </div>
-
-          <div className="flex flex-col gap-2.5 pt-2">
-            <button
-              onClick={handleStartSession}
-              className="w-full py-3 px-4 rounded-xl bg-brand-pink hover:bg-brand-pink/90 text-white font-semibold text-xs transition-all uppercase tracking-wider flex items-center justify-center gap-2 cursor-pointer shadow-md"
-            >
-              <RotateCcw size={14} />
-              <span>Play Another Round</span>
-            </button>
-            <button
-              onClick={handleReturnToSetup}
-              className="w-full py-3 px-4 rounded-xl border border-white/15 bg-dark-base hover:bg-white/5 text-white/80 font-semibold text-xs transition-colors uppercase tracking-wider cursor-pointer"
-            >
-              Change Categories & Length
-            </button>
-            <button
-              onClick={onExit}
-              className="py-2 text-xs text-white/50 hover:text-white transition-colors"
-            >
-              ← Back to Lobby
-            </button>
-          </div>
-        </div>
-      </div>
-    );
-  }
-
-  // ─── Render: In-Game (Playing & Revealed) ─────────────────────────────────
   const isRevealed = stage === 'revealed';
   const hasBothAnswered = isRevealed && revealedResult !== null;
   const isMatched = hasBothAnswered && revealedResult.matched;
   const isMismatch = hasBothAnswered && !revealedResult.matched;
 
   return (
-    <div className="flex min-h-dvh flex-col bg-dark-base text-white font-mono select-none">
-      {/* In-game confetti only triggers during a MATCHED reveal celebration */}
-      {showConfetti && isMatched && (
-        <Confetti
-          width={windowDim.width}
-          height={windowDim.height}
-          recycle={false}
-          numberOfPieces={55}
-        />
+    <div className="flex min-h-dvh flex-col bg-cyan-200 text-ink font-rubik select-none relative overflow-x-hidden">
+      
+      {/* Background Grid Pattern Overlay */}
+      <div className="absolute inset-0 z-0 opacity-40 pointer-events-none" style={{ backgroundImage: 'var(--grid-pattern)' }}></div>
+      
+      {/* Confetti */}
+      {showConfetti && (
+        <div className="fixed inset-0 z-50 pointer-events-none">
+          <Confetti width={windowDim.width} height={windowDim.height} recycle={false} numberOfPieces={160} />
+        </div>
       )}
 
-      {/* Top Bar Header */}
-      <header className="border-b border-white/10 bg-dark-panel px-4 py-3 sticky top-0 z-20">
-        <div className="max-w-md mx-auto flex items-center justify-between">
-          <div className="flex items-center gap-2">
-            <span className="text-xs uppercase tracking-wider text-white/50 font-semibold">
-              {roundLimit === 'endless'
-                ? `Q ${roundIndex + 1}`
-                : `Q ${roundIndex + 1} / ${roundLimit}`}
-            </span>
-            <span className="text-white/30">·</span>
-            {/* Running Match Pill */}
-            <div className="flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-brand-pink/15 border border-brand-pink/30 text-xs text-brand-pink font-semibold">
-              <Heart size={12} fill="currentColor" />
-              <span>
-                {matches}/{totalAnswered} matched
+      {/* Info Button */}
+      <button
+        onClick={() => setShowInfoModal(true)}
+        className="absolute bottom-4 left-4 w-12 h-12 bg-yellow border-[3px] border-ink rounded-full flex items-center justify-center shadow-[4px_4px_0_var(--ink)] hover:-translate-y-1 hover:-translate-x-1 hover:shadow-[6px_6px_0_var(--ink)] active:translate-y-1 active:translate-x-1 active:shadow-none transition-all z-40 cursor-pointer"
+        aria-label="How to play"
+      >
+        <Info size={24} className="text-ink" strokeWidth={2.5} />
+      </button>
+
+      {/* Info Modal */}
+      {showInfoModal && (
+        <div className="fixed inset-0 z-50 flex items-center justify-center bg-ink/70 backdrop-blur-sm p-4 animate-in fade-in">
+          <div className="w-full max-w-sm rounded-xl bg-cream border-[4px] border-ink p-6 shadow-[8px_8px_0_var(--ink)] font-rubik relative">
+            <button
+              onClick={() => setShowInfoModal(false)}
+              className="absolute -top-4 -right-4 w-10 h-10 bg-brand-pink border-[3px] border-ink rounded-full flex items-center justify-center text-white font-black hover:bg-coral shadow-[2px_2px_0_var(--ink)] active:translate-x-[1px] active:translate-y-[1px] active:shadow-none cursor-pointer z-10"
+              aria-label="Close"
+            >
+              <X size={20} strokeWidth={3} />
+            </button>
+            <h3 className="font-black uppercase text-2xl text-ink mb-4 tracking-tight">How to Play</h3>
+            <div className="space-y-3 text-sm font-bold text-ink/80">
+              <p>🔥 <strong className="text-ink">Pick your favorite:</strong> Choose between two fun options secretly.</p>
+              <p>💖 <strong className="text-ink">Reveal & Match:</strong> Once you both pick, choices are revealed! Did you match?</p>
+              <p>💬 <strong className="text-ink">Debate time:</strong> Use the chat if you picked differently to explain your tastes!</p>
+            </div>
+            <button
+              onClick={() => setShowInfoModal(false)}
+              className="mt-6 w-full py-3 bg-yellow border-[3px] border-ink text-ink font-black uppercase tracking-wider rounded-xl shadow-[4px_4px_0_var(--ink)] hover:bg-cream hover:-translate-y-1 hover:-translate-x-1 hover:shadow-[6px_6px_0_var(--ink)] active:translate-y-1 active:translate-x-1 active:shadow-none transition-all cursor-pointer"
+            >
+              Got it!
+            </button>
+          </div>
+        </div>
+      )}
+
+      {/* ========================================= */}
+      {/* 1. SETUP STAGE */}
+      {/* ========================================= */}
+      {stage === 'setup' && (
+        <div className="flex-1 flex flex-col max-w-md mx-auto w-full p-4 z-10 overflow-y-auto pb-24">
+          <div className="w-full space-y-6">
+            
+            <header className="flex items-center justify-between mb-2">
+              <h1 className="text-3xl font-black text-ink uppercase tracking-tighter drop-shadow-sm flex items-center gap-2">
+                This or That
+              </h1>
+              <LeaveButton onClick={onExit} />
+            </header>
+            <p className="text-sm font-bold text-ink/70 leading-relaxed mb-6">
+              Pick secretly, reveal together, and find out how in sync you really are!
+            </p>
+
+            <div className="bg-cream border-[4px] border-ink p-5 shadow-[8px_8px_0_var(--ink)] rounded-2xl space-y-4">
+              <div className="border-b-[3px] border-ink/10 pb-3">
+                <span className="text-lg font-black text-ink uppercase tracking-widest">
+                  Categories
+                </span>
+              </div>
+
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                {CATEGORIES.map((cat) => {
+                  const isSelected = selectedCategories.includes(cat.id);
+                  return (
+                    <button
+                      key={cat.id}
+                      type="button"
+                      onClick={() => handleToggleCategory(cat.id)}
+                      className={`flex items-center justify-between p-3 rounded-xl border-[3px] border-ink transition-all cursor-pointer ${
+                        isSelected
+                          ? 'bg-yellow text-ink shadow-[4px_4px_0_var(--ink)] translate-x-[-2px] translate-y-[-2px]'
+                          : 'bg-white text-ink hover:bg-yellow shadow-[2px_2px_0_var(--ink)]'
+                      }`}
+                    >
+                      <div className="flex items-center gap-2">
+                        <span className="text-2xl">{cat.emoji}</span>
+                        <div className="text-left leading-tight">
+                          <div className="text-xs font-black uppercase tracking-tight text-ink">
+                            {cat.label}
+                          </div>
+                        </div>
+                      </div>
+                    </button>
+                  );
+                })}
+              </div>
+            </div>
+
+            <div className="bg-cream border-[4px] border-ink p-5 shadow-[8px_8px_0_var(--ink)] rounded-2xl space-y-4">
+              <span className="text-lg font-black text-ink uppercase tracking-widest block border-b-[3px] border-ink/10 pb-3">
+                Session Length
               </span>
+              <div className="grid grid-cols-3 gap-2">
+                {[
+                  { label: '10 Qs', val: 10 },
+                  { label: '20 Qs', val: 20 },
+                  { label: '30 Qs', val: 30 },
+                ].map((opt) => (
+                  <button
+                    key={opt.label}
+                    type="button"
+                    onClick={() => handleSelectRoundLimit(opt.val)}
+                    className={`py-3 px-1 rounded-xl border-[3px] border-ink text-center transition-all cursor-pointer ${
+                      roundLimit === opt.val
+                        ? 'bg-yellow text-ink font-black shadow-[4px_4px_0_var(--ink)] translate-x-[-2px] translate-y-[-2px]'
+                        : 'bg-white text-ink font-bold hover:bg-cream shadow-[2px_2px_0_var(--ink)]'
+                    }`}
+                  >
+                    <div className="text-xs uppercase tracking-tight">{opt.label}</div>
+                  </button>
+                ))}
+              </div>
             </div>
+
+            <div className="flex flex-col gap-3 pt-2">
+              <div className="flex justify-center mb-4 relative z-10">
+                <span className="text-[10px] text-white font-black uppercase tracking-widest bg-ink border-2 border-ink px-3 py-1 rounded shadow-[2px_2px_0_var(--brand-pink)] flex items-center gap-1.5">
+                  <span className="inline-block w-2 h-2 rounded-full bg-brand-pink animate-pulse" />
+                  Synced with {opponentName}
+                </span>
+              </div>
+              <button
+                onClick={handleStartSession}
+                disabled={selectedCategories.length === 0}
+                className="w-full py-4 rounded-xl bg-brand-pink border-[4px] border-ink text-white font-black text-lg transition-all shadow-[6px_6px_0_var(--ink)] hover:-translate-y-1 hover:-translate-x-1 hover:shadow-[8px_8px_0_var(--ink)] hover:bg-coral active:translate-y-1 active:translate-x-1 active:shadow-none uppercase tracking-widest cursor-pointer disabled:opacity-50 disabled:pointer-events-none flex items-center justify-center gap-2"
+              >
+                <Heart size={20} fill="currentColor" />
+                <span>Match Our Vibe!</span>
+              </button>
+              
+            </div>
+
           </div>
-
-          <button
-            onClick={onExit}
-            className="text-xs text-white/50 hover:text-white transition-colors px-2 py-1"
-          >
-            Exit
-          </button>
         </div>
-      </header>
+      )}
 
-      {/* Main Playing Area */}
-      <main className="flex-1 flex flex-col justify-between max-w-md w-full mx-auto p-4 sm:p-5">
-        {/* Category & Question Card */}
-        <div className="pt-2 text-center space-y-3">
-          <div className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-white/5 border border-white/10 text-xs text-white/70">
-            <span>{currentCatInfo.emoji}</span>
-            <span>{currentCatInfo.label}</span>
-          </div>
-
-          <h2 className="text-lg sm:text-xl font-bold text-white tracking-tight leading-snug px-2 min-h-[56px] flex items-center justify-center">
-            {currentQuestion?.question}
-          </h2>
-        </div>
-
-        {/* Option Cards Area */}
-        <div className="my-auto py-4 space-y-3.5 w-full">
-          {/* Option A Card */}
-          <button
-            type="button"
-            disabled={myPick !== null}
-            onClick={() => handlePickOption('optionA')}
-            className={`w-full text-left p-4 sm:p-5 rounded-2xl border transition-all cursor-pointer relative overflow-hidden flex flex-col justify-between min-h-[100px] sm:min-h-[110px] ${
-              myPick === 'optionA' && !isRevealed
-                ? 'border-brand-pink bg-brand-pink/15 text-white tot-card-locked shadow-lg'
-                : isRevealed
-                ? revealedResult?.p1Pick === 'optionA' || revealedResult?.p2Pick === 'optionA'
-                  ? isMatched
-                    ? 'border-blue-500/80 bg-blue-950/30 text-white shadow-md'
-                    : 'border-white/30 bg-dark-panel text-white'
-                  : 'border-white/10 bg-dark-base/60 opacity-40 text-white/60'
-                : 'border-white/15 bg-dark-panel hover:border-brand-pink/60 hover:bg-dark-panel/90 text-white active:scale-98 shadow-md'
-            }`}
-          >
-            <div className="flex items-start justify-between gap-2 w-full">
-              <div className="text-sm sm:text-base font-semibold text-white leading-snug break-words pr-2">
-                {currentQuestion?.optionA}
-              </div>
-
-              {/* Secret locked indicator for Option A */}
-              {myPick === 'optionA' && !isRevealed && (
-                <div className="flex items-center gap-1 text-[11px] font-mono text-brand-pink font-semibold shrink-0 bg-brand-pink/20 px-2 py-0.5 rounded-full">
-                  <Lock size={12} />
-                  <span>Locked in</span>
-                </div>
-              )}
-            </div>
-
-            {/* Revealed Tags for Option A */}
-            {isRevealed && (
-              <div className="flex flex-wrap items-center gap-1.5 mt-3 pt-2 border-t border-white/10">
-                {revealedResult?.p1Pick === 'optionA' && (
-                  <span className="text-[11px] px-2 py-0.5 rounded-full bg-brand-pink text-white font-semibold">
-                    {mySlot === 'p1' ? 'You' : opponentName}
-                  </span>
-                )}
-                {revealedResult?.p2Pick === 'optionA' && (
-                  <span className="text-[11px] px-2 py-0.5 rounded-full bg-brand-blue text-dark-base font-semibold">
-                    {mySlot === 'p2' ? 'You' : opponentName}
-                  </span>
-                )}
-              </div>
-            )}
-          </button>
-
-          {/* VS Divider */}
-          <div className="flex items-center justify-center gap-3">
-            <div className="h-px flex-1 bg-white/10" />
-            <span className="text-xs uppercase tracking-widest text-white/30 font-bold">
-              or
-            </span>
-            <div className="h-px flex-1 bg-white/10" />
-          </div>
-
-          {/* Option B Card */}
-          <button
-            type="button"
-            disabled={myPick !== null}
-            onClick={() => handlePickOption('optionB')}
-            className={`w-full text-left p-4 sm:p-5 rounded-2xl border transition-all cursor-pointer relative overflow-hidden flex flex-col justify-between min-h-[100px] sm:min-h-[110px] ${
-              myPick === 'optionB' && !isRevealed
-                ? 'border-brand-pink bg-brand-pink/15 text-white tot-card-locked shadow-lg'
-                : isRevealed
-                ? revealedResult?.p1Pick === 'optionB' || revealedResult?.p2Pick === 'optionB'
-                  ? isMatched
-                    ? 'border-blue-500/80 bg-blue-950/30 text-white shadow-md'
-                    : 'border-white/30 bg-dark-panel text-white'
-                  : 'border-white/10 bg-dark-base/60 opacity-40 text-white/60'
-                : 'border-white/15 bg-dark-panel hover:border-brand-pink/60 hover:bg-dark-panel/90 text-white active:scale-98 shadow-md'
-            }`}
-          >
-            <div className="flex items-start justify-between gap-2 w-full">
-              <div className="text-sm sm:text-base font-semibold text-white leading-snug break-words pr-2">
-                {currentQuestion?.optionB}
-              </div>
-
-              {/* Secret locked indicator for Option B */}
-              {myPick === 'optionB' && !isRevealed && (
-                <div className="flex items-center gap-1 text-[11px] font-mono text-brand-pink font-semibold shrink-0 bg-brand-pink/20 px-2 py-0.5 rounded-full">
-                  <Lock size={12} />
-                  <span>Locked in</span>
-                </div>
-              )}
-            </div>
-
-            {/* Revealed Tags for Option B */}
-            {isRevealed && (
-              <div className="flex flex-wrap items-center gap-1.5 mt-3 pt-2 border-t border-white/10">
-                {revealedResult?.p1Pick === 'optionB' && (
-                  <span className="text-[11px] px-2 py-0.5 rounded-full bg-brand-pink text-white font-semibold">
-                    {mySlot === 'p1' ? 'You' : opponentName}
-                  </span>
-                )}
-                {revealedResult?.p2Pick === 'optionB' && (
-                  <span className="text-[11px] px-2 py-0.5 rounded-full bg-brand-blue text-dark-base font-semibold">
-                    {mySlot === 'p2' ? 'You' : opponentName}
-                  </span>
-                )}
-              </div>
-            )}
-          </button>
-        </div>
-
-        {/* Footer Area: Lock Status, Reveal Banner & Action Buttons */}
-        <div className="space-y-3 pb-2">
-          {/* Secret Waiting Status (Before both answer) */}
-          {!isRevealed && (
-            <div className="rounded-xl border border-white/10 bg-dark-panel/90 p-3 flex items-center justify-between text-xs">
-              <div className="flex items-center gap-2">
-                <span className="text-white/60">Your pick:</span>
-                {myPick ? (
-                  <span className="text-brand-pink font-semibold flex items-center gap-1">
-                    <CheckCircle2 size={13} /> Locked in
-                  </span>
-                ) : (
-                  <span className="text-yellow-400/90 animate-pulse">Choose an option</span>
-                )}
-              </div>
-
-              <div className="flex items-center gap-2">
-                <span className="text-white/60">{opponentName}:</span>
-                {partnerLocked ? (
-                  <span className="text-blue-400 font-semibold flex items-center gap-1">
-                    <CheckCircle2 size={13} /> Locked in
-                  </span>
-                ) : (
-                  <span className="text-white/40 italic">Thinking...</span>
-                )}
+      {/* ========================================= */}
+      {/* 2. IN-GAME STAGES (PLAYING & REVEALED) */}
+      {/* ========================================= */}
+      {(stage === 'playing' || stage === 'revealed') && (
+        <div className="flex-1 flex flex-col max-w-lg mx-auto w-full z-10 relative">
+          
+          <header className="bg-cream border-b-[4px] border-ink px-4 py-3 sticky top-0 z-20 shadow-sm flex items-center justify-between">
+            <div className="flex items-center gap-3">
+              <span className="text-xs font-black text-ink uppercase tracking-widest bg-yellow border-[2px] border-ink px-2 py-1 rounded shadow-[2px_2px_0_var(--ink)]">
+                {roundLimit === 'endless' ? `Q ${roundIndex + 1}` : `Q ${roundIndex + 1} / ${roundLimit}`}
+              </span>
+              <div className="flex items-center gap-1.5 px-3 py-1 rounded-full bg-brand-pink border-[2px] border-ink text-xs text-white font-black shadow-[2px_2px_0_var(--ink)]">
+                <Heart size={14} fill="currentColor" />
+                <span>{matches}/{totalAnswered} matched</span>
               </div>
             </div>
-          )}
+            <LeaveButton onClick={onExit} />
+          </header>
 
-          {/* Reveal Outcome: Matched 💕 */}
-          {isMatched && (
-            <div className="rounded-xl border border-blue-500/40 bg-blue-950/40 p-4 text-center space-y-1 tot-reveal-pop shadow-xl">
-              <div className="flex items-center justify-center gap-2 text-base sm:text-lg font-bold text-blue-300">
-                <Heart size={20} className="fill-blue-400 text-blue-400 animate-bounce" />
-                <span>You Matched! 💕</span>
+          <main className="flex-1 flex flex-col justify-center p-4 sm:p-6 w-full pb-20">
+            
+            <div className="mb-6 flex flex-col items-center">
+              <div className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full bg-white border-[3px] border-ink text-xs font-black text-ink uppercase tracking-widest shadow-[2px_2px_0_var(--ink)] mb-4 rotate-[-2deg]">
+                <span>{currentCatInfo.emoji}</span>
+                <span>{currentCatInfo.label}</span>
               </div>
-              <p className="text-xs text-blue-200/80">
-                You both chose{' '}
-                <span className="font-semibold text-white">
-                  &ldquo;{myPickOption === 'optionA' ? currentQuestion?.optionA : currentQuestion?.optionB}&rdquo;
-                </span>
-              </p>
+              
+              <div className="bg-cream border-[4px] border-ink p-5 sm:p-6 shadow-[8px_8px_0_var(--ink)] rounded-2xl w-full text-center relative rotate-[1deg]">
+                {/* Speech bubble tail fake */}
+                <div className="absolute -bottom-[20px] left-1/2 -translate-x-1/2 w-8 h-8 bg-cream border-r-[4px] border-b-[4px] border-ink rotate-45"></div>
+                <h2 className="text-xl sm:text-2xl font-black text-ink tracking-tight leading-snug">
+                  {currentQuestion?.question}
+                </h2>
+              </div>
             </div>
-          )}
 
-          {/* Reveal Outcome: Disagreement / Mismatch */}
-          {isMismatch && (
-            <div className="rounded-xl border border-amber-500/40 bg-amber-950/30 p-3.5 space-y-2.5 tot-card-reveal shadow-xl">
-              <div className="flex items-center justify-between text-xs">
-                <span className="font-semibold text-amber-300 flex items-center gap-1.5">
-                  <Flame size={14} className="text-amber-400" />
-                  Different Tastes!
-                </span>
-                <span className="text-[11px] text-white/50">Debate time</span>
-              </div>
-
-              <p className="text-xs text-white/80 leading-relaxed">
-                You picked{' '}
-                <span className="font-semibold text-brand-pink">
-                  {myPickOption === 'optionA' ? currentQuestion?.optionA : currentQuestion?.optionB}
-                </span>
-                , and {opponentName} picked{' '}
-                <span className="font-semibold text-brand-blue">
-                  {oppPickOption === 'optionA' ? currentQuestion?.optionA : currentQuestion?.optionB}
-                </span>
-                .
-              </p>
-
-              {/* Follow-up Prompt with GameChat Opener */}
+            <div className="flex flex-col gap-4 w-full relative z-10 mt-4">
+              
               <button
                 type="button"
-                onClick={handleOpenChat}
-                className="w-full py-2 px-3 rounded-lg bg-amber-500/20 hover:bg-amber-500/30 border border-amber-500/40 text-amber-200 text-xs font-semibold flex items-center justify-center gap-2 transition-colors cursor-pointer"
+                disabled={myPick !== null}
+                onClick={() => handlePickOption('optionA')}
+                className={`w-full text-left p-5 sm:p-6 rounded-2xl border-[4px] border-ink transition-all cursor-pointer relative overflow-hidden flex flex-col justify-center min-h-[110px] group ${
+                  myPick === 'optionA' && !isRevealed
+                    ? 'bg-yellow text-ink shadow-[4px_4px_0_var(--ink)] translate-x-[2px] translate-y-[2px]'
+                    : isRevealed
+                    ? revealedResult?.p1Pick === 'optionA' || revealedResult?.p2Pick === 'optionA'
+                      ? isMatched
+                        ? 'bg-[#4ade80] text-ink shadow-[4px_4px_0_var(--ink)]'
+                        : 'bg-white text-ink shadow-[4px_4px_0_var(--ink)]'
+                      : 'bg-white/40 border-ink/40 text-ink/40 shadow-none'
+                    : 'bg-white hover:bg-yellow text-ink shadow-[8px_8px_0_var(--ink)] hover:-translate-y-1 hover:-translate-x-1 hover:shadow-[10px_10px_0_var(--ink)] active:translate-x-[4px] active:translate-y-[4px] active:shadow-none'
+                }`}
               >
-                <MessageCircle size={14} />
-                <span>Talk about it in chat 💬</span>
+                <div className="flex items-center justify-between gap-3 w-full relative z-10">
+                  <div className="text-lg sm:text-xl font-black uppercase tracking-tight leading-tight">
+                    {currentQuestion?.optionA}
+                  </div>
+                  {myPick === 'optionA' && !isRevealed && (
+                    <div className="flex items-center gap-1 text-[10px] font-black uppercase bg-cream border-[2px] border-ink px-2 py-1 rounded shadow-[2px_2px_0_var(--ink)] rotate-[4deg]">
+                      <Lock size={12} /> Locked
+                    </div>
+                  )}
+                </div>
+                {isRevealed && (
+                  <div className="flex flex-wrap items-center gap-2 mt-4">
+                    {revealedResult?.p1Pick === 'optionA' && (
+                      <span className="text-[10px] uppercase px-2 py-1 rounded bg-brand-pink border-[2px] border-ink text-white font-black shadow-[2px_2px_0_var(--ink)]">
+                        {mySlot === 'p1' ? 'You' : opponentName}
+                      </span>
+                    )}
+                    {revealedResult?.p2Pick === 'optionA' && (
+                      <span className="text-[10px] uppercase px-2 py-1 rounded bg-brand-blue border-[2px] border-ink text-ink font-black shadow-[2px_2px_0_var(--ink)]">
+                        {mySlot === 'p2' ? 'You' : opponentName}
+                      </span>
+                    )}
+                  </div>
+                )}
+              </button>
+
+              <div className="absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 z-20 bg-white border-[4px] border-ink rounded-full w-12 h-12 flex items-center justify-center font-black text-ink shadow-[4px_4px_0_var(--ink)] -rotate-[10deg]">
+                OR
+              </div>
+
+              <button
+                type="button"
+                disabled={myPick !== null}
+                onClick={() => handlePickOption('optionB')}
+                className={`w-full text-left p-5 sm:p-6 rounded-2xl border-[4px] border-ink transition-all cursor-pointer relative overflow-hidden flex flex-col justify-center min-h-[110px] group ${
+                  myPick === 'optionB' && !isRevealed
+                    ? 'bg-coral text-ink shadow-[4px_4px_0_var(--ink)] translate-x-[2px] translate-y-[2px]'
+                    : isRevealed
+                    ? revealedResult?.p1Pick === 'optionB' || revealedResult?.p2Pick === 'optionB'
+                      ? isMatched
+                        ? 'bg-[#4ade80] text-ink shadow-[4px_4px_0_var(--ink)]'
+                        : 'bg-white text-ink shadow-[4px_4px_0_var(--ink)]'
+                      : 'bg-white/40 border-ink/40 text-ink/40 shadow-none'
+                    : 'bg-white hover:bg-coral text-ink shadow-[8px_8px_0_var(--ink)] hover:-translate-y-1 hover:-translate-x-1 hover:shadow-[10px_10px_0_var(--ink)] active:translate-x-[4px] active:translate-y-[4px] active:shadow-none'
+                }`}
+              >
+                <div className="flex items-center justify-between gap-3 w-full relative z-10">
+                  <div className="text-lg sm:text-xl font-black uppercase tracking-tight leading-tight">
+                    {currentQuestion?.optionB}
+                  </div>
+                  {myPick === 'optionB' && !isRevealed && (
+                    <div className="flex items-center gap-1 text-[10px] font-black uppercase bg-cream border-[2px] border-ink px-2 py-1 rounded shadow-[2px_2px_0_var(--ink)] rotate-[-4deg]">
+                      <Lock size={12} /> Locked
+                    </div>
+                  )}
+                </div>
+                {isRevealed && (
+                  <div className="flex flex-wrap items-center gap-2 mt-4">
+                    {revealedResult?.p1Pick === 'optionB' && (
+                      <span className="text-[10px] uppercase px-2 py-1 rounded bg-brand-pink border-[2px] border-ink text-white font-black shadow-[2px_2px_0_var(--ink)]">
+                        {mySlot === 'p1' ? 'You' : opponentName}
+                      </span>
+                    )}
+                    {revealedResult?.p2Pick === 'optionB' && (
+                      <span className="text-[10px] uppercase px-2 py-1 rounded bg-brand-blue border-[2px] border-ink text-ink font-black shadow-[2px_2px_0_var(--ink)]">
+                        {mySlot === 'p2' ? 'You' : opponentName}
+                      </span>
+                    )}
+                  </div>
+                )}
               </button>
             </div>
-          )}
 
-          {/* Next Question / See Results Button */}
-          {isRevealed && (
-            <button
-              type="button"
-              disabled={isAdvancing}
-              onClick={handleNextQuestion}
-              className={`w-full py-3.5 px-4 rounded-xl text-white font-semibold text-sm transition-all shadow-lg uppercase tracking-wider flex items-center justify-center gap-2 cursor-pointer active:scale-98 ${
-                isAdvancing
-                  ? 'opacity-70 cursor-not-allowed bg-brand-pink/80'
-                  : 'bg-brand-pink hover:bg-brand-pink/90 hover:shadow-brand-pink/20'
-              }`}
-            >
-              {isAdvancing ? (
-                <span>Loading...</span>
-              ) : isLastQuestion ? (
-                <>
-                  <span>See Results</span>
-                  <Sparkles size={16} />
-                </>
-              ) : (
-                <>
-                  <span>Next Question</span>
-                  <ArrowRight size={16} />
-                </>
+            <div className="mt-8 space-y-4">
+              
+              {!isRevealed && (
+                <div className="bg-cream border-[4px] border-ink p-4 rounded-xl shadow-[4px_4px_0_var(--ink)] flex flex-col gap-2">
+                  <div className="flex items-center justify-between text-xs font-bold uppercase tracking-wide">
+                    <span className="text-ink/60">Your Pick:</span>
+                    {myPick ? (
+                      <span className="text-brand-pink font-black flex items-center gap-1"><CheckCircle2 size={16} strokeWidth={3} /> Locked in</span>
+                    ) : (
+                      <span className="text-yellow-600 animate-pulse">Thinking...</span>
+                    )}
+                  </div>
+                  <div className="h-[2px] w-full bg-ink/10"></div>
+                  <div className="flex items-center justify-between text-xs font-bold uppercase tracking-wide">
+                    <span className="text-ink/60">{opponentName}:</span>
+                    {partnerLocked ? (
+                      <span className="text-brand-blue font-black flex items-center gap-1"><CheckCircle2 size={16} strokeWidth={3} /> Locked in</span>
+                    ) : (
+                      <span className="text-yellow-600 animate-pulse">Thinking...</span>
+                    )}
+                  </div>
+                </div>
               )}
-            </button>
-          )}
+
+              {isMatched && (
+                <div className="bg-cream border-[4px] border-ink p-5 rounded-2xl shadow-[6px_6px_0_var(--ink)] animate-in zoom-in spin-in-2 duration-300 flex flex-col items-center gap-4 text-center">
+                  <div className="flex items-center justify-center">
+                    <span className="font-black text-ink uppercase tracking-tight flex items-center gap-2 text-sm bg-[#4ade80] border-[3px] border-ink px-4 py-1.5 rounded-lg shadow-[2px_2px_0_var(--ink)] rotate-[2deg]">
+                      <Heart size={16} className="text-ink fill-ink animate-bounce" /> You Matched!
+                    </span>
+                  </div>
+                  <div className="text-sm font-bold text-ink/90 leading-loose">
+                    You both chose <span className="inline-block px-2 py-0.5 mx-1 bg-[#4ade80] text-ink border-2 border-ink rounded-md shadow-[2px_2px_0_var(--ink)] font-black uppercase tracking-tight leading-none translate-y-[-1px]">{myPickOption === 'optionA' ? currentQuestion?.optionA : currentQuestion?.optionB}</span>
+                  </div>
+                </div>
+              )}
+
+              {isMismatch && (
+                <div className="bg-cream border-[4px] border-ink p-5 rounded-2xl shadow-[6px_6px_0_var(--ink)] animate-in slide-in-from-bottom-2 duration-300 flex flex-col gap-4">
+                  <div className="flex items-start">
+                    <span className="font-black text-ink uppercase tracking-tight flex items-center gap-2 text-sm bg-coral border-[3px] border-ink px-3 py-1.5 rounded-lg shadow-[2px_2px_0_var(--ink)] -rotate-[2deg]">
+                      <Flame size={16} className="text-ink fill-ink" /> Different Tastes!
+                    </span>
+                  </div>
+                  
+                  <div className="text-sm font-bold text-ink/90 leading-loose">
+                    You picked <span className="inline-block px-2 py-0.5 mx-1 bg-brand-pink text-white border-2 border-ink rounded-md shadow-[2px_2px_0_var(--ink)] font-black uppercase tracking-tight leading-none translate-y-[-1px]">{myPickOption === 'optionA' ? currentQuestion?.optionA : currentQuestion?.optionB}</span> 
+                    and {opponentName} picked <span className="inline-block px-2 py-0.5 mx-1 bg-brand-blue text-ink border-2 border-ink rounded-md shadow-[2px_2px_0_var(--ink)] font-black uppercase tracking-tight leading-none translate-y-[-1px]">{oppPickOption === 'optionA' ? currentQuestion?.optionA : currentQuestion?.optionB}</span>
+                  </div>
+                  
+                  <button
+                    type="button"
+                    onClick={handleOpenChat}
+                    className="w-full py-3 rounded-xl bg-yellow border-[3px] border-ink text-ink font-black uppercase text-xs flex items-center justify-center gap-2 shadow-[4px_4px_0_var(--ink)] hover:bg-white hover:-translate-y-1 hover:-translate-x-1 hover:shadow-[6px_6px_0_var(--ink)] active:translate-y-1 active:translate-x-1 active:shadow-none transition-all cursor-pointer"
+                  >
+                    <MessageCircle size={16} strokeWidth={3} /> Talk about it in chat
+                  </button>
+                </div>
+              )}
+
+              {isRevealed && (
+                <button
+                  type="button"
+                  disabled={isAdvancing}
+                  onClick={handleNextQuestion}
+                  className={`w-full py-4 rounded-xl border-[4px] border-ink font-black text-lg uppercase tracking-widest flex items-center justify-center gap-2 transition-all shadow-[6px_6px_0_var(--ink)] cursor-pointer ${
+                    isAdvancing
+                      ? 'bg-ink text-white shadow-none translate-x-[4px] translate-y-[4px]'
+                      : 'bg-brand-pink text-white hover:bg-coral hover:-translate-y-1 hover:-translate-x-1 hover:shadow-[8px_8px_0_var(--ink)] active:translate-y-1 active:translate-x-1 active:shadow-none'
+                  }`}
+                >
+                  {isAdvancing ? 'Loading...' : isLastQuestion ? <><Sparkles size={20} /> See Results</> : <>Next Question <ArrowRight size={20} strokeWidth={3} /></>}
+                </button>
+              )}
+            </div>
+
+          </main>
         </div>
-      </main>
+      )}
+
+      {/* ========================================= */}
+      {/* 3. ENDED STAGE (RESULTS) */}
+      {/* ========================================= */}
+      {stage === 'ended' && (
+        <div className="flex-1 flex flex-col items-center justify-center p-4 z-10 relative">
+          
+          <div className="w-full max-w-sm bg-cream border-[4px] border-ink p-8 rounded-2xl shadow-[12px_12px_0_var(--ink)] text-center space-y-6">
+            
+            <div className="w-20 h-20 mx-auto bg-brand-pink border-[4px] border-ink rounded-full flex items-center justify-center text-4xl shadow-[6px_6px_0_var(--ink)] -rotate-[10deg]">
+              {matchPercentage >= 90 ? '🌟' : matchPercentage >= 70 ? '💖' : matchPercentage >= 50 ? '🔥' : '🥂'}
+            </div>
+
+            <div>
+              <h2 className="text-3xl font-black text-ink uppercase tracking-tighter mb-2">Session Complete!</h2>
+              <p className="text-sm font-bold text-ink/70">
+                {matchPercentage >= 90 ? 'True soulmates on the exact same wavelength!' : matchPercentage >= 70 ? 'Deeply aligned with romantic sparks flying!' : matchPercentage >= 50 ? 'Opposites attract — keeping love fun!' : 'Endless playful debates ahead!'}
+              </p>
+            </div>
+
+            <div className="bg-white border-[4px] border-ink p-5 rounded-xl shadow-[6px_6px_0_var(--ink)] rotate-[2deg]">
+              <div className="text-6xl font-black text-brand-pink tracking-tighter drop-shadow-sm mb-1">{matchPercentage}%</div>
+              <div className="text-xs font-black text-ink uppercase tracking-widest mb-3">
+                {matches} of {totalAnswered} Matched
+              </div>
+              <div className="w-full bg-cream border-[3px] border-ink h-6 rounded-full overflow-hidden shadow-inner p-0.5">
+                <div
+                  className="bg-brand-pink h-full rounded-full transition-all duration-1000 border-r-[3px] border-ink"
+                  style={{ width: `${matchPercentage}%` }}
+                />
+              </div>
+            </div>
+
+            <div className="flex flex-col gap-3 pt-4">
+              <button
+                onClick={handleStartSession}
+                className="w-full py-4 rounded-xl bg-yellow border-[4px] border-ink text-ink font-black text-sm uppercase tracking-widest flex items-center justify-center gap-2 transition-all shadow-[4px_4px_0_var(--ink)] hover:bg-cream hover:-translate-y-1 hover:-translate-x-1 hover:shadow-[6px_6px_0_var(--ink)] active:translate-y-1 active:translate-x-1 active:shadow-none cursor-pointer"
+              >
+                <RotateCcw size={18} strokeWidth={3} /> Play Again
+              </button>
+              <button
+                onClick={handleReturnToSetup}
+                className="w-full py-3 rounded-xl bg-white border-[3px] border-ink text-ink font-black text-xs uppercase tracking-widest transition-all shadow-[2px_2px_0_var(--ink)] hover:bg-cream hover:-translate-y-[1px] hover:-translate-x-[1px] hover:shadow-[4px_4px_0_var(--ink)] active:translate-y-[1px] active:translate-x-[1px] active:shadow-none cursor-pointer"
+              >
+                Change Settings
+              </button>
+              <button
+                onClick={onExit}
+                className="py-2 mt-2 text-xs font-bold text-ink/60 hover:text-ink transition-colors uppercase tracking-widest cursor-pointer"
+              >
+                ← Back to Lobby
+              </button>
+            </div>
+
+          </div>
+        </div>
+      )}
+
     </div>
   );
 }
